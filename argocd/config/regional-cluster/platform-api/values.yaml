@@ -4,6 +4,7 @@ global:
   git_revision: "unknown"
   aws_region: ""
   aws_account_id: ""
+  image_registry_account_id: ""
   management_clusters: ""
 
 seaplane-api:
@@ -20,7 +21,8 @@ seaplane-api:
   app:
     name: platform-api
     image:
-      repository: quay.io/redhat-user-workloads/rosa-tenant/rosa-seaplane-api
+      registry: ""
+      repository: rosa-seaplane-api
       tag: "e71abff818bc03daad3b1b3e99482480e09ae212@sha256:729ed6a6fe49e269ea35f33203454e6967f62ea64c1e166abc9c0a0cbe0893dd"
       pullPolicy: Always
 

@@ -1,3 +1,6 @@
+global:
+  image_registry_account_id: ""
+
 seaplane:
   applicationName: seaplane-operator
 
@@ -19,7 +22,8 @@ seaplane:
 
   helmValues:
     image:
-      repository: quay.io/redhat-user-workloads/rosa-tenant/rosa-seaplane-operator
+      registry: ""
+      repository: rosa-seaplane-operator
       tag: "ed478ef1075fa4c21631ca40aa7668e0c9415400@sha256:29ea2a888486a9051564dd48c86030869053914ae0426683678b0fe28bf10fa4"
       pullPolicy: Always
 
@@ -37,4 +41,3 @@ seaplane:
       requests:
         cpu: 100m
         memory: 128Mi
-
