@@ -75,15 +75,9 @@ seaplane-api:
     scrapeTimeout: 10s
     labels: {}
 
-  # Authorization is mandatory. Caller grants belong in environment overrides.
   authz:
-    # Complete v1 bundle, delivered as text. Optional @@AWS_ACCOUNT_ID@@ and
-    # @@AWS_REGION@@ markers use trusted bootstrap identity without adding grants.
-    config: |
-      formatVersion: 1
-      registeredAccounts: []
-      policies: []
-      attachments: []
+    # Rendered from regional_cluster.authz_tables: {policies, global, regional}. Required.
+    tables: {}
 
   # Rate Limiting configuration
   rateLimit:
@@ -169,7 +163,7 @@ seaplane:
 
   source:
     repoURL: https://github.com/openshift-online/rosa-seaplane-api.git
-    targetRevision: 7e9dedb67e2f97997430a61bce1fa2f00d47dbcc
+    targetRevision: 1b560a9b0c3a0f0931d5d9db78b6d5b5cefe8768
     path: seaplane-api/charts
 
   syncPolicy:
