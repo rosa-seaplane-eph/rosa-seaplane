@@ -14,6 +14,7 @@ eksNodePool:
     id: ami-021c3e6039b24a779
   rootVolumeSize: 50Gi
 baseDomain: us-east-1.stg0.rosa.devshift.org
+hcpSlotCount: 60
 seaplane-api:
   authz:
     tables:
