@@ -88,9 +88,7 @@ spec:
               rateLimit:
                 redisEndpoint: '{{ .metadata.annotations.redis_endpoint }}'
 
-              # Match the feature flag and account-access outputs provisioned for the RC.
               installerRole:
-                enabled: false
                 environmentId: '{{ index .metadata.annotations "account_access_environment_id" | default "" }}'
                 jumpRoleArn: '{{ index .metadata.annotations "installer_jump_role_arn" | default "" }}'
                 accountAccess:

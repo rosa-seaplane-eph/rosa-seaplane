@@ -81,11 +81,10 @@ seaplane-api:
   authz:
     tables: {}
 
-  # The API chart creates and mounts the installer-role ConfigMap. ApplicationSet
-  # supplies runtime identity/table values and derives enabled from the existing
-  # regional_cluster.enable_installer_role_poc flag.
+  # The API chart always creates and mounts the installer-role ConfigMap.
+  # ApplicationSet supplies the runtime identity and table values.
   installerRole:
-    enabled: false
+    enabled: true
     formatVersion: 1
     environmentId: ""
     jumpRoleArn: ""
