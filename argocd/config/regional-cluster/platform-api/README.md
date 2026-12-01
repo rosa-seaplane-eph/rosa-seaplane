@@ -11,4 +11,4 @@ Quay overrides are split into registry and repository for compatibility.
 
 The component-chart values remain in this wrapper's `values.yaml` and are
 passed through to the child chart. Environment-specific overrides in
-`rosa-seaplane` continue to use the existing `platformApi` and `global` keys.
+`rosa-seaplane` continue to use the existing `seaplane-api` and `global` keys.
