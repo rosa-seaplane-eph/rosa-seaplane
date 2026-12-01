@@ -206,7 +206,7 @@ resource "aws_dynamodb_table" "audit_log" {
 #     ECS sets RoleSessionName on the boundary task role to the task UUID; that value is
 #     written to taskId when the session becomes active. Each boundary zoa run does one
 #     Query (Limit 1) to map task id → human operator + sessionId. No scan.
-#     See rosa-seaplane-zoa docs/boundary/identity-bridge.md and architecture/storage.md
+#     See rosa-seaplane-zoa docs/platform/identity-bridge.md and platform/storage.md
 #
 #   target-status-index (PK=targetCluster, SK=targetStatusKey)
 #     Worker session reaper (pkg/scheduler/reaper.go; pkg/store/session.go). Same index
@@ -293,7 +293,7 @@ resource "aws_dynamodb_table" "boundary_sessions" {
 # =============================================================================
 # Stores break-glass request/grant lifecycle (pending → active → expired | denied).
 # PK: requestId (UUID). `approval` (pending|approved|rejected) is workflow metadata; worker
-# expiry uses lifecycle `status` only (see rosa-seaplane-zoa docs/approval-workflow.md).
+# expiry uses lifecycle `status` only (see rosa-seaplane-zoa docs/platform/approval-workflow.md).
 # TTL: attribute ttl, set from DYNAMODB_TTL_DAYS on write (default 365; same as executions)
 #
 # Operation → Index mapping:

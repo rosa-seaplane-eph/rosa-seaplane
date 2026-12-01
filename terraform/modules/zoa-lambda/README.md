@@ -96,7 +96,7 @@ The Worker **`reaper`** route (EventBridge, typically every 5 minutes) enforces 
 | `session_idle_timeout_seconds`   | `SESSION_IDLE_TIMEOUT_SECONDS`   | `zoa_boundary_session_idle_timeout_seconds`         |
 | `session_stale_creating_seconds` | `SESSION_STALE_CREATING_SECONDS` | `zoa_boundary_session_stale_creating_seconds`       |
 
-Session **max duration** (`SESSION_MAX_DURATION_HOURS` at Access on `session start`) is configured in **`zoa-access`**, not on the Worker. Runtime env catalog: [ZOA implementation — pkg/config](https://github.com/openshift-online/rosa-seaplane-zoa/blob/main/docs/architecture/implementation.md#pkgconfig--environment-configuration).
+Session **max duration** (`SESSION_MAX_DURATION_HOURS` at Access on `session start`) is configured in **`zoa-access`**, not on the Worker. Runtime env catalog: [ZOA implementation — pkg/config](https://github.com/openshift-online/rosa-seaplane-zoa/blob/main/docs/platform/implementation.md#pkgconfig--environment-configuration).
 
 ## EKS Access
 
