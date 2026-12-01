@@ -1,35 +1,26 @@
 seaplane:
   applicationName: seaplane-operator
-
   namespace: argocd
-
   targetNamespace: seaplane
-
   project: default
-
   source:
     repoURL: https://github.com/openshift-online/rosa-seaplane-api.git
-    targetRevision: 312fbc950370cc70a73719489b3198982f612414
+    targetRevision: 415850b8530eeb7f4cf0073120c5ea46c07feeab
     path: seaplane-operator/charts
-
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
-
   helmValues:
     image:
-      repository: quay.io/redhat-user-workloads/rosa-tenant/rosa-seaplane-operator
-      tag: "312fbc950370cc70a73719489b3198982f612414@sha256:1f10b687870e555ed15efee670b026ef901bc9855e10242c32bdaa11ab517316"
+      repository: quay.io/rrp-dev-ci/seaplane-operator
+      tag: ci-725-2127771069338095616
       pullPolicy: Always
-
     replicaCount: 2
-
     serviceAccount:
       create: true
       name: seaplane-operator
       annotations: {}
-
     resources:
       limits:
         cpu: 500m
@@ -37,4 +28,3 @@ seaplane:
       requests:
         cpu: 100m
         memory: 128Mi
-
