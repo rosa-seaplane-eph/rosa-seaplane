@@ -13,16 +13,19 @@ eksNodePool:
     family: AL2023
     id: ami-021c3e6039b24a779
   rootVolumeSize: 50Gi
-baseDomain: us-east-1.eph-dev0.rosa.devshift.org
+baseDomain: us-east-1-eph-ad713224.eph-dev0.rosa.devshift.org
 seaplane-api:
   authz:
     tables:
-      policies: us-east-1-authz-policies
-      global: us-east-1-authz-global
-      regional: us-east-1-authz-regional
+      policies: us-east-1-eph-ad713224-authz-policies
+      global: us-east-1-eph-ad713224-authz-global
+      regional: us-east-1-eph-ad713224-authz-regional
   app:
     args:
       defaultClusterExpiration: ''
+    image:
+      repository: quay.io/redhat-user-workloads/rosa-tenant/rosa-seaplane-api
+      tag: on-pr-807406484437dec9f91c80e594a0d29a808fb083
   limits:
     maxRequestBodyBytes: 10485760
     maxRequestHeaderBytes: 16384
@@ -33,7 +36,7 @@ seaplane-api:
 seaplane:
   ecrMirror:
     enabled: true
-  oidcS3Bucket: hypershift--regional-oidc-ssm:///infra/us-east-1/rc/account_id
+  oidcS3Bucket: hypershift-eph-ad713224-regional-oidc-355913614193
 pagerduty:
   enabled: false
 grafana:
