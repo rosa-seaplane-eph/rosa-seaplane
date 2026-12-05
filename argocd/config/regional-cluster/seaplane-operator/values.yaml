@@ -1,30 +1,23 @@
 global:
-  image_registry_account_id: ""
-
+  image_registry_account_id: ''
 seaplane-operator:
   replicaCount: 2
-
   image:
-    registry: ""
-    repository: rosa-seaplane-operator
-    tag: "0a1685b3d16af0fa8e12bb3191fcdf47f9b85c95@sha256:3fdceae2d0b36f5ce89316cc5bffefa9ebe69f0eeb093751d95b5d14c9fb0d60"
+    registry: ''
+    repository: quay.io/rrp-dev-ci/seaplane-operator
+    tag: ci-89836-2129112422173118464
     pullPolicy: Always
-
-  awsRegion: ""
-  baseDomain: ""
-
+  awsRegion: ''
+  baseDomain: ''
   alertmanager:
     url: http://monitoring-alertmanager.monitoring.svc:9093
-
   postgres:
     secretName: seaplane-db-dsn
     secretKey: dsn
-
   serviceAccount:
     create: true
     name: seaplane-operator
     annotations: {}
-
   resources:
     limits:
       cpu: 500m
