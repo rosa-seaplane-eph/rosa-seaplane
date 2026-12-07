@@ -111,6 +111,14 @@ spec:
                 repository: '{{ '{{ index .metadata.annotations "ecr_mirror_repository" | default "" }}' }}'
                 sources: '{{ '{{ index .metadata.annotations "ecr_mirror_sources" | default "" }}' }}'
                 baseSecretName: '{{ '{{ index .metadata.annotations "ecr_mirror_base_secret_name" | default "" }}' }}'
+{% if cluster_type == 'regional-cluster' %}
+              installerRole:
+                environmentId: '{{ '{{ index .metadata.annotations "account_access_environment_id" | default "" }}' }}'
+                jumpRoleArn: '{{ '{{ index .metadata.annotations "installer_jump_role_arn" | default "" }}' }}'
+                accountAccess:
+                  tableArn: '{{ '{{ index .metadata.annotations "account_access_table_arn" | default "" }}' }}'
+                  tableRegion: '{{ '{{ index .metadata.annotations "account_access_table_region" | default "" }}' }}'
+{% endif %}
 {% if cluster_type == 'management-cluster' %}
             # ECR repository details come from SSM-sourced cluster annotations.
             ecr-creds-sync:

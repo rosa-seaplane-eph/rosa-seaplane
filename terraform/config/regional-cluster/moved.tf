@@ -12,28 +12,9 @@ moved {
   to   = module.authz_tables
 }
 
-# Installer-role resources are unconditional; preserve addresses from the opt-in PoC.
+# The authz-only Platform API association was deployed from main. Reuse that
+# association and update its role in place to the unified workload role.
 moved {
-  from = aws_iam_role.platform_api[0]
-  to   = aws_iam_role.platform_api
-}
-
-moved {
-  from = aws_iam_role.installer_jump[0]
-  to   = aws_iam_role.installer_jump
-}
-
-moved {
-  from = aws_iam_role_policy.platform_api_account_access[0]
-  to   = aws_iam_role_policy.platform_api_account_access
-}
-
-moved {
-  from = aws_iam_role_policy.installer_jump[0]
-  to   = aws_iam_role_policy.installer_jump
-}
-
-moved {
-  from = aws_eks_pod_identity_association.platform_api[0]
+  from = aws_eks_pod_identity_association.platform_api_authz[0]
   to   = aws_eks_pod_identity_association.platform_api
 }
