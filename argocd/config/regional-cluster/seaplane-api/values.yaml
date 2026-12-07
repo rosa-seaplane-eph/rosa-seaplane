@@ -22,8 +22,8 @@ seaplane-api:
     name: platform-api
     image:
       registry: ""
-      repository: quay.io/willkutler/rosa-seaplane-api
-      tag: "dev-1815e670"
+      repository: quay.io/gbranco_openshift/rosa-hyperfleet-api
+      tag: "914b1970"
       pullPolicy: Always
 
     # Application arguments
@@ -84,7 +84,6 @@ seaplane-api:
   # The API chart always creates and mounts the installer-role ConfigMap.
   # ApplicationSet supplies the runtime identity and table values.
   installerRole:
-    enabled: true
     formatVersion: 1
     environmentId: ""
     jumpRoleArn: ""
