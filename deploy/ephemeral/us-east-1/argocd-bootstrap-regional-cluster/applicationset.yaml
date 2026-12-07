@@ -91,7 +91,7 @@ spec:
             seaplane-operator:
 
               awsRegion: '{{ .metadata.labels.aws_region }}'
-              baseDomain: 'us-east-1.eph-dev0.rosa.devshift.org'
+              baseDomain: 'us-east-1-eph-f85ab7.eph-ci0.rosa.devshift.org'
 
               ecrMirror:
                 # enabled is set explicitly per environment in config — requires human opt-in.
