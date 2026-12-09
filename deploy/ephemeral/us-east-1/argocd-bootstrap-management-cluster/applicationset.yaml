@@ -24,6 +24,14 @@ spec:
           directories:
           - path: argocd/config/{{ .metadata.labels.cluster_type }}/*
           - path: argocd/config/shared/*
+          - path: argocd/config/management-cluster/kube-applier
+            exclude: true
+          - path: argocd/config/management-cluster/cloudwatch-exporter
+            exclude: true
+          - path: argocd/config/management-cluster/ecr-creds-sync
+            exclude: true
+          - path: argocd/config/shared/vector
+            exclude: true
           repoURL: '{{ .metadata.annotations.git_repo }}'
           revision: '{{ .metadata.annotations.git_revision }}'
   # Sync apps independently, as on MCs. Cross-app health gates deadlock fresh

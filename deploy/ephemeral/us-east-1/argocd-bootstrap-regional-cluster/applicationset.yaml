@@ -24,6 +24,8 @@ spec:
           directories:
           - path: argocd/config/{{ .metadata.labels.cluster_type }}/*
           - path: argocd/config/shared/*
+          - path: argocd/config/shared/vector
+            exclude: true
           repoURL: '{{ .metadata.annotations.git_repo }}'
           revision: '{{ .metadata.annotations.git_revision }}'
   # Sync apps independently, as on MCs. Cross-app health gates deadlock fresh
@@ -91,7 +93,7 @@ spec:
             seaplane-operator:
 
               awsRegion: '{{ .metadata.labels.aws_region }}'
-              baseDomain: 'us-east-1.eph-dev0.rosa.devshift.org'
+              baseDomain: 'us-east-1-eph-eks-ci-t1.eph-dev0.rosa.devshift.org'
 
               ecrMirror:
                 # enabled is set explicitly per environment in config — requires human opt-in.
