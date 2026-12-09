@@ -23,7 +23,7 @@ seaplane-api:
     image:
       registry: ""
       repository: quay.io/gbranco_openshift/rosa-hyperfleet-api
-      tag: "914b1970"
+      tag: "dad0872e"
       pullPolicy: Always
 
     # Application arguments

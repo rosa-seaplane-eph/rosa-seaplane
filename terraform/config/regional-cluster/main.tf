@@ -745,7 +745,9 @@ locals {
 }
 
 resource "aws_iam_role" "platform_api" {
-  name = "${var.deployment_name}-platform-api"
+  # Preserve the physical role used by existing pods so its authz policy stays
+  # attached during the migration to the unified workload identity.
+  name = "${var.regional_id}-platform-api-authz"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -764,7 +766,7 @@ resource "aws_iam_role" "platform_api" {
     }]
   })
 
-  tags = merge(local.account_access_tags, { Name = "${var.deployment_name}-platform-api" })
+  tags = merge(local.account_access_tags, { Name = "${var.regional_id}-platform-api-authz" })
 }
 
 resource "aws_eks_pod_identity_association" "platform_api" {
