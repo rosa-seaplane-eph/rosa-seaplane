@@ -1807,7 +1807,7 @@ class TestMainIntegration:
                 },
                 "applications": {
                     "regional-cluster": {
-                        "platformApi": {
+                        "seaplane-api": {
                             "namespace": "api-{{ eph_prefix }}",
                             "serviceAccount": {"name": "{{ eph_prefix }}-api-sa"},
                         },
@@ -1826,8 +1826,16 @@ class TestMainIntegration:
         assert inputs["account_access_table_arn"] == "arn:aws:dynamodb:us-west-2:111111111111:table/shared-account-access"
         assert inputs["account_access_environment_id"] == "ephemeral-test1234"
         values = yaml.safe_load((region_dir / "argocd-values-regional-cluster.yaml").read_text())
-        assert inputs["platform_api_namespace"] == values["platformApi"]["namespace"] == "api-test1234"
-        assert inputs["platform_api_service_account"] == values["platformApi"]["serviceAccount"]["name"] == "test1234-api-sa"
+        assert inputs["platform_api_namespace"] == values["seaplane-api"]["namespace"] == "api-test1234"
+        assert inputs["platform_api_service_account"] == values["seaplane-api"]["serviceAccount"]["name"] == "test1234-api-sa"
+        appset = yaml.safe_load((region_dir / "argocd-bootstrap-regional-cluster" / "applicationset.yaml").read_text())
+        assert '{{ else if eq .path.basename "seaplane-api" }}api-test1234{{ else }}' in (
+            appset["spec"]["template"]["spec"]["destination"]["namespace"]
+        )
+        resources, _ = _helm_platform(tmp_path, values)
+        deployment = _resource(resources, "Deployment", "platform-api")
+        assert deployment["metadata"]["namespace"] == inputs["platform_api_namespace"]
+        assert deployment["spec"]["template"]["spec"]["serviceAccountName"] == inputs["platform_api_service_account"]
 
     def test_ephemeral_ci_uses_eph_ci_zoa_trust_in_regional_terraform_json(
         self, tmp_path, monkeypatch
@@ -3541,7 +3549,10 @@ def _resource(resources, kind, name):
 
 class TestPlatformAPIChart:
     def test_vendored_dependency_renders_workload_without_child_application(self, tmp_path):
-        resources, _ = _helm_platform(tmp_path, {})
+        # The PoC pins a fully qualified Quay image. Exercise the ECR path separately.
+        resources, _ = _helm_platform(tmp_path, {
+            "seaplane-api": {"app": {"image": {"repository": "rosa-seaplane-api"}}},
+        })
         kinds = {resource["kind"] for resource in resources}
         assert "Application" not in kinds
 
@@ -3593,11 +3604,11 @@ class TestPlatformAPIChart:
         }
         deployment = _resource(resources, "Deployment", "platform-api")
         env = {
-            entry["name"]: entry["value"]
+            entry["name"]: entry
             for entry in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
         }
-        assert env["AWS_REGION"] == "us-east-1"
-        assert env["INSTALLER_ROLE_CONFIG_FILE"] == "/etc/platform-api/installer-role/config.yaml"
+        assert env["AWS_REGION"]["value"] == "us-east-1"
+        assert env["INSTALLER_ROLE_CONFIG_FILE"]["value"] == "/etc/platform-api/installer-role/config.yaml"
 
     def test_authz_table_names_and_globals_render_in_dependency(self, tmp_path):
         tables = {
@@ -3648,6 +3659,7 @@ class TestSeaplaneOperatorChart:
             "seaplane-operator": {
                 "awsRegion": "us-east-1",
                 "baseDomain": "us-east-1.example.com",
+                "image": {"repository": "rosa-seaplane-operator"},
             },
         })
         kinds = {resource["kind"] for resource in resources}

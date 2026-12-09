@@ -7,7 +7,7 @@ seaplane-operator:
   image:
     registry: ""
     repository: quay.io/gbranco_openshift/rosa-hyperfleet-operator
-    tag: "914b1970"
+    tag: "dad0872e"
     pullPolicy: Always
 
   installerRole:
