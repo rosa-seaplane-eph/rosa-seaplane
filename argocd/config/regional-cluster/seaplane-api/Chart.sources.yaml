@@ -2,5 +2,5 @@ sources:
   - name: platform-api
     version: 0.2.0
     repository: https://github.com/gdbranco/rosa-seaplane-api.git
-    revision: 914b1970808cbd0c5b4b71e825d61f660f3942ff
+    revision: dad0872e36182c6f3e317f138a60f8a9dff1e78c
     chartPath: seaplane-api/charts

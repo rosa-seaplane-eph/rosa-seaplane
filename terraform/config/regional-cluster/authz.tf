@@ -55,10 +55,4 @@ resource "aws_iam_role_policy" "platform_api_authz" {
       Resource = local.authz_table_arns
     }]
   })
-
-  # Attach the same-named policy to the new workload role before removing it
-  # from the legacy authz-only role during the migration.
-  lifecycle {
-    create_before_destroy = true
-  }
 }

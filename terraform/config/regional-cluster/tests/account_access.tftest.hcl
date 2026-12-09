@@ -155,9 +155,10 @@ run "authz_and_account_access_share_one_workload_identity" {
       aws_eks_pod_identity_association.platform_api.role_arn == aws_iam_role.platform_api.arn &&
       aws_eks_pod_identity_association.platform_api.namespace == var.platform_api_namespace &&
       aws_eks_pod_identity_association.platform_api.service_account == var.platform_api_service_account &&
+      aws_iam_role.platform_api.name == "${var.regional_id}-platform-api-authz" &&
       aws_iam_role_policy.platform_api_authz[0].role == aws_iam_role.platform_api.id
     )
-    error_message = "Authz-table and installer-account-access permissions must use one Platform API role and Pod Identity association."
+    error_message = "Authz-table and installer-account-access permissions must share the existing Platform API role and Pod Identity association."
   }
 
   assert {

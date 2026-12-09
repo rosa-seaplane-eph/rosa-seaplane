@@ -12,8 +12,13 @@ moved {
   to   = module.authz_tables
 }
 
-# The authz-only Platform API association was deployed from main. Reuse that
-# association and update its role in place to the unified workload role.
+# Keep the IAM role and Pod Identity association deployed by main. Add the
+# installer permissions without replacing the role or dropping its authz policy.
+moved {
+  from = aws_iam_role.platform_api_authz[0]
+  to   = aws_iam_role.platform_api
+}
+
 moved {
   from = aws_eks_pod_identity_association.platform_api_authz[0]
   to   = aws_eks_pod_identity_association.platform_api
