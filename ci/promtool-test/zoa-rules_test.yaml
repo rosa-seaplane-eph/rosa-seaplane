@@ -180,6 +180,34 @@ tests:
           - labels: 'zoa:identity_bridge_hit_rate{cluster="mc-02"}'
             value: 0.6
 
+  # Break-glass request success rate: 8/10 = 0.8 (canonical profile-in-path route only).
+  - interval: 1m
+    input_series:
+      - series: 'aws_zoa_http_request_count_sum{cluster="mc-bg",dimension_HandlerMode="api",dimension_RouteTemplate="POST /api/v0/breakglass/{profile}/requests",dimension_StatusClass="2xx"}'
+        values: "8x10"
+      - series: 'aws_zoa_http_request_count_sum{cluster="mc-bg",dimension_HandlerMode="api",dimension_RouteTemplate="POST /api/v0/breakglass/{profile}/requests",dimension_StatusClass="4xx"}'
+        values: "2x10"
+    promql_expr_test:
+      - expr: zoa:bg_request_success_rate{cluster="mc-bg"}
+        eval_time: 5m
+        exp_samples:
+          - labels: 'zoa:bg_request_success_rate{cluster="mc-bg"}'
+            value: 0.8
+
+  # Break-glass activate success rate: 9/10 = 0.9
+  - interval: 1m
+    input_series:
+      - series: 'aws_zoa_http_request_count_sum{cluster="mc-bg",dimension_HandlerMode="api",dimension_RouteTemplate="POST /api/v0/breakglass/requests/{id}/activate",dimension_StatusClass="2xx"}'
+        values: "9x10"
+      - series: 'aws_zoa_http_request_count_sum{cluster="mc-bg",dimension_HandlerMode="api",dimension_RouteTemplate="POST /api/v0/breakglass/requests/{id}/activate",dimension_StatusClass="5xx"}'
+        values: "1x10"
+    promql_expr_test:
+      - expr: zoa:bg_activate_success_rate{cluster="mc-bg"}
+        eval_time: 5m
+        exp_samples:
+          - labels: 'zoa:bg_activate_success_rate{cluster="mc-bg"}'
+            value: 0.9
+
   # Reaper last-run recording rule (gap-filled from EMF gauge)
   - interval: 1m
     input_series:
@@ -530,7 +558,7 @@ tests:
             exp_annotations:
               summary: ZOA break-glass activate success rate below SLO
               description: ZOA on cluster mc-01 break-glass activate (POST …/activate) success rate is 20% (target 0.95) for 15m.
-              runbook: "1. Open ZOA dashboard → ZOA HTTP API (activate route) and ZOA Break-glass (GrantCount by Step). 2. Split 4xx vs 5xx on POST …/requests/{id}/activate (409 pending grant vs provision_failed 5xx). 3. GrantCount Step=activate by Status for lifecycle context (pending, expired, denied). 4. For kube grants: RBAC provision / token issue. For aws: STS role assumption. 5. Worker expire/GC: see ZOAGCStalled / ZOAGCErrors runbooks if grants expire early. 6. Alert auto-recovers when activate success rate rises above 0.95."
+              runbook: "1. Open ZOA dashboard → ZOA HTTP API (activate route) and ZOA Break-glass Grant Operations / Activity Overview (GrantCount by step). 2. Split 4xx vs 5xx on POST …/requests/{id}/activate (409 pending grant vs provision_failed 5xx). 3. GrantCount Step=activate by Status for lifecycle context (pending, expired, denied). 4. For kube grants: RBAC provision / token issue. For aws: STS role assumption. 5. Worker expire/GC: see ZOAGCStalled / ZOAGCErrors runbooks if grants expire early. 6. Alert auto-recovers when activate success rate rises above 0.95."
 
   # Break-glass activate SLI healthy → does NOT fire
   - interval: 1m
@@ -567,7 +595,7 @@ tests:
             exp_annotations:
               summary: ZOA break-glass request success rate below SLO
               description: ZOA on cluster mc-01 break-glass request (POST …/requests) success rate is 20% (target 0.95) for 15m.
-              runbook: "1. Open ZOA dashboard → Break-glass activity (request volume) and ZOA HTTP API routes for POST …/requests. 2. Common causes: unknown profile (404), validation (4xx), identity (401), store errors (5xx). 3. GrantCount Step=request volume complements HTTP — emits only on 201 with a persisted row. 4. Alert auto-recovers when request success rate rises above 0.95."
+              runbook: "1. Open ZOA dashboard → ZOA Activity Overview (GrantCount bars) and ZOA HTTP API (POST …/breakglass/{profile}/requests). 2. Common causes: unknown profile (404), validation (4xx), identity (401), store errors (5xx). 3. GrantCount Step=request volume complements HTTP — emits only on 201 with a persisted row. 4. Alert auto-recovers when request success rate rises above 0.95."
 
   # Break-glass request SLI healthy → does NOT fire
   - interval: 1m
@@ -579,6 +607,30 @@ tests:
     alert_rule_test:
       - eval_time: 16m
         alertname: ZOABreakglassRequestSuccessRateBelowSLO
+        exp_alerts: []
+
+  # Break-glass request: traffic guard (≤3 total) → no alert even at 0% 2xx
+  - interval: 1m
+    input_series:
+      - series: 'aws_zoa_http_request_count_sum{cluster="mc-bg-low",dimension_HandlerMode="api",dimension_RouteTemplate="POST /api/v0/breakglass/{profile}/requests",dimension_StatusClass="2xx"}'
+        values: "0x20"
+      - series: 'aws_zoa_http_request_count_sum{cluster="mc-bg-low",dimension_HandlerMode="api",dimension_RouteTemplate="POST /api/v0/breakglass/{profile}/requests",dimension_StatusClass="4xx"}'
+        values: "3x20"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: ZOABreakglassRequestSuccessRateBelowSLO
+        exp_alerts: []
+
+  # Break-glass activate: traffic guard (≤3 total) → no alert
+  - interval: 1m
+    input_series:
+      - series: 'aws_zoa_http_request_count_sum{cluster="mc-bg-low",dimension_HandlerMode="api",dimension_RouteTemplate="POST /api/v0/breakglass/requests/{id}/activate",dimension_StatusClass="2xx"}'
+        values: "1x20"
+      - series: 'aws_zoa_http_request_count_sum{cluster="mc-bg-low",dimension_HandlerMode="api",dimension_RouteTemplate="POST /api/v0/breakglass/requests/{id}/activate",dimension_StatusClass="4xx"}'
+        values: "2x20"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: ZOABreakglassActivateSuccessRateBelowSLO
         exp_alerts: []
 
   # API availability below SLO: 80/100 = 0.8 (< 0.99 target), >10 requests → fires

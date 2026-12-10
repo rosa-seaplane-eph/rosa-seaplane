@@ -109,7 +109,7 @@
       "id": 1,
       "type": "row",
       "title": "ZOA SLO Overview",
-      "description": "Line 1 (ratio SLIs): Access, API, identity bridge, TA success, break-glass HTTP create/activate, Lambda errors \u2014 seven stats w=3 over $__range. Line 2 (volume & ops): boundary sessions first, then TA/BG counts, sync/async P99, DLQ. P99 and DLQ are point-in-time at range end.",
+      "description": "Line 1: ratio SLIs over $__range (seven w=3 stats; grid leaves room for an eighth). Line 2: boundary peak, volume, P99, DLQ. P99/DLQ at range end.",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -802,8 +802,8 @@
     {
       "id": 99,
       "type": "stat",
-      "title": "Boundary Sessions",
-      "description": "Peak concurrent boundary ECS tasks in the dashboard time range per {cluster}-zoa-boundary, summed when Cluster=All (same signal as Activity bar). Respects Cluster dropdown. Correlates with Access availability when session start succeeds but boundaries fail to run.",
+      "title": "Boundary Sessions (peak)",
+      "description": "Peak concurrent boundary ECS tasks in the dashboard time range: max over time of the sum across matching {cluster}-zoa-boundary clusters (instant fleet-wide concurrency, not sum of per-cluster peaks). Respects Cluster dropdown. Use with Access availability: HTTP 2xx on session start does not guarantee boundaries stay running on ECS.",
       "gridPos": {
         "x": 0,
         "y": 5,
@@ -817,7 +817,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(max by (dimension_ClusterName) (max_over_time(aws_ecs_containerinsights_task_count_maximum{dimension_ClusterName=~\"$cluster-zoa-boundary\"}[$__range]))) or vector(0)",
+          "expr": "max_over_time(sum(aws_ecs_containerinsights_task_count_maximum{dimension_ClusterName=~\"$cluster-zoa-boundary\"})[$__range]) or vector(0)",
           "instant": true
         }
       ],
@@ -825,23 +825,11 @@
         "defaults": {
           "unit": "none",
           "noValue": "0",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "blue"
-              }
-            ]
-          }
+          "decimals": 0
         }
       },
       "options": {
-        "colorMode": "value",
+        "colorMode": "none",
         "graphMode": "area",
         "reduceOptions": {
           "calcs": [

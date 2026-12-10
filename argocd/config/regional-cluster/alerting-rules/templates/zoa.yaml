@@ -446,7 +446,7 @@ spec:
               (POST …/activate) success rate is {{ "{{" }} $value | humanizePercentage {{ "}}" }}
               (target {{ .Values.sla.zoa.bgActivateSuccessRate.target }}) for 15m.
             runbook: >-
-              1. Open ZOA dashboard → ZOA HTTP API (activate route) and ZOA Break-glass (GrantCount by Step).
+              1. Open ZOA dashboard → ZOA HTTP API (activate route) and ZOA Break-glass Grant Operations / Activity Overview (GrantCount by step).
               2. Split 4xx vs 5xx on POST …/requests/{id}/activate (409 pending grant vs provision_failed 5xx).
               3. GrantCount Step=activate by Status for lifecycle context (pending, expired, denied).
               4. For kube grants: RBAC provision / token issue. For aws: STS role assumption.
@@ -474,7 +474,7 @@ spec:
               (POST …/requests) success rate is {{ "{{" }} $value | humanizePercentage {{ "}}" }}
               (target {{ .Values.sla.zoa.bgRequestSuccessRate.target }}) for 15m.
             runbook: >-
-              1. Open ZOA dashboard → Break-glass activity (request volume) and ZOA HTTP API routes for POST …/requests.
+              1. Open ZOA dashboard → ZOA Activity Overview (GrantCount bars) and ZOA HTTP API (POST …/breakglass/{profile}/requests).
               2. Common causes: unknown profile (404), validation (4xx), identity (401), store errors (5xx).
               3. GrantCount Step=request volume complements HTTP — emits only on 201 with a persisted row.
               4. Alert auto-recovers when request success rate rises above {{ .Values.sla.zoa.bgRequestSuccessRate.target }}.
