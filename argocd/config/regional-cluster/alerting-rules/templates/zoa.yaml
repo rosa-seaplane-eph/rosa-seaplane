@@ -33,6 +33,34 @@ spec:
           expr: |
             sum by (cluster) (aws_zoa_execution_count_sum)
 
+        # Break-glass activate success (HTTP 2xx on POST activate route).
+        - record: zoa:bg_activate_success_rate
+          expr: |
+            sum by (cluster) (aws_zoa_http_request_count_sum{
+              dimension_HandlerMode="api",
+              dimension_RouteTemplate="POST /api/v0/breakglass/requests/{id}/activate",
+              dimension_StatusClass="2xx"
+            })
+            /
+            sum by (cluster) (aws_zoa_http_request_count_sum{
+              dimension_HandlerMode="api",
+              dimension_RouteTemplate="POST /api/v0/breakglass/requests/{id}/activate"
+            })
+
+        # Break-glass request success (HTTP 2xx on POST request routes only).
+        - record: zoa:bg_request_success_rate
+          expr: |
+            sum by (cluster) (aws_zoa_http_request_count_sum{
+              dimension_HandlerMode="api",
+              dimension_RouteTemplate="POST /api/v0/breakglass/{profile}/requests",
+              dimension_StatusClass="2xx"
+            })
+            /
+            sum by (cluster) (aws_zoa_http_request_count_sum{
+              dimension_HandlerMode="api",
+              dimension_RouteTemplate="POST /api/v0/breakglass/{profile}/requests"
+            })
+
         # API availability: 1 − (5xx / total).
         # When there are no 5xx requests, the 5xx sum is empty (not zero),
         # so the division returns empty. We use `or (0 * group(...))` to
@@ -396,6 +424,60 @@ spec:
               3. If a single action is failing: check that action RBAC, timeout, and target resource availability.
               4. If many actions fail: likely a shared dependency issue, see ZOAExecutionsTotalFailure runbook.
               5. Alert auto-recovers when success rate rises above {{ .Values.sla.zoa.taSuccessRate.target }}.
+
+        # Break-glass activate success (HTTP 2xx on POST …/activate). Traffic guard >3 activates.
+        - alert: ZOABreakglassActivateSuccessRateBelowSLO
+          expr: |
+            (zoa:bg_activate_success_rate < {{ .Values.sla.zoa.bgActivateSuccessRate.target }})
+            and
+            (
+              sum by (cluster) (aws_zoa_http_request_count_sum{
+                dimension_HandlerMode="api",
+                dimension_RouteTemplate="POST /api/v0/breakglass/requests/{id}/activate"
+              }) > 3
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: ZOA break-glass activate success rate below SLO
+            description: >-
+              ZOA on cluster {{ "{{" }} $labels.cluster {{ "}}" }} break-glass activate
+              (POST …/activate) success rate is {{ "{{" }} $value | humanizePercentage {{ "}}" }}
+              (target {{ .Values.sla.zoa.bgActivateSuccessRate.target }}) for 15m.
+            runbook: >-
+              1. Open ZOA dashboard → ZOA HTTP API (activate route) and ZOA Break-glass (GrantCount by Step).
+              2. Split 4xx vs 5xx on POST …/requests/{id}/activate (409 pending grant vs provision_failed 5xx).
+              3. GrantCount Step=activate by Status for lifecycle context (pending, expired, denied).
+              4. For kube grants: RBAC provision / token issue. For aws: STS role assumption.
+              5. Worker expire/GC: see ZOAGCStalled / ZOAGCErrors runbooks if grants expire early.
+              6. Alert auto-recovers when activate success rate rises above {{ .Values.sla.zoa.bgActivateSuccessRate.target }}.
+
+        # Break-glass request success (HTTP 2xx on POST …/requests). Traffic guard >3 requests.
+        - alert: ZOABreakglassRequestSuccessRateBelowSLO
+          expr: |
+            (zoa:bg_request_success_rate < {{ .Values.sla.zoa.bgRequestSuccessRate.target }})
+            and
+            (
+              sum by (cluster) (aws_zoa_http_request_count_sum{
+                dimension_HandlerMode="api",
+                dimension_RouteTemplate="POST /api/v0/breakglass/{profile}/requests"
+              }) > 3
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: ZOA break-glass request success rate below SLO
+            description: >-
+              ZOA on cluster {{ "{{" }} $labels.cluster {{ "}}" }} break-glass request
+              (POST …/requests) success rate is {{ "{{" }} $value | humanizePercentage {{ "}}" }}
+              (target {{ .Values.sla.zoa.bgRequestSuccessRate.target }}) for 15m.
+            runbook: >-
+              1. Open ZOA dashboard → Break-glass activity (request volume) and ZOA HTTP API routes for POST …/requests.
+              2. Common causes: unknown profile (404), validation (4xx), identity (401), store errors (5xx).
+              3. GrantCount Step=request volume complements HTTP — emits only on 201 with a persisted row.
+              4. Alert auto-recovers when request success rate rises above {{ .Values.sla.zoa.bgRequestSuccessRate.target }}.
 
         # Combined ZOA Lambda throttle rate (api + worker + Access per cluster).
         # Same traffic guard as error rate; for: 20m requires sustained throttle pressure.
