@@ -23,7 +23,7 @@ seaplane-api:
     image:
       registry: ""
       repository: rosa-seaplane-api
-      tag: "d46d8433df0697a70044eeafa279f234cc692128@sha256:0a8e9130a6afbaa91639b80c2b74c1cf30bd39f5788dfa8f5a32e0eb7217502e"
+      tag: "f9871570f2207d94f6aa3ecf7ff6c901365f3fcc@sha256:f9114a8e5e0d250f4509e1ca3fb64ce15be8f5e1c306ff28dadef90f85d7bc93"
       pullPolicy: Always
 
     # Application arguments
@@ -38,6 +38,19 @@ seaplane-api:
       apiPort: 8000
       healthPort: 8081
       metricsPort: 9090
+
+    # Platform-owned image content sources that customer image mirrors must not
+    # collide with. Each entry uses the HyperShift imageContentSources shape.
+    serviceImageContentSources: []
+
+    # ECR mirror entries applied by the operator. Their sources are reserved in
+    # admission so customer mirrors cannot exceed the render-time entry limit.
+    ecrMirror:
+      enabled: false
+      registryAccount: ""
+      registryRegion: ""
+      repository: ""
+      sources: ""
 
     # Resources for the main app container
     resources:
