@@ -83,6 +83,14 @@ kube-prometheus-stack:
         - apiGroups: ["hypershift.openshift.io"]
           resources: ["hostedclusters"]
           verbs: ["list", "watch"]
+    # Surfaces slot identity, the owning hosted control plane and instance type
+    # on kube_node_labels, which is what lets node capacity be attributed per
+    # HCP. Adds no series: kube_node_labels is already one per node, this only
+    # widens its labels. hypershift.openshift.io/cluster is set by Karpenter at
+    # launch and holds the HCP namespace, so it joins to pod and container
+    # series on the same value.
+    extraArgs:
+      - --metric-labels-allowlist=nodes=[seaplane.io/hcp-slot,hypershift.openshift.io/cluster,node.kubernetes.io/instance-type]
     customResourceState:
       enabled: true
       config:

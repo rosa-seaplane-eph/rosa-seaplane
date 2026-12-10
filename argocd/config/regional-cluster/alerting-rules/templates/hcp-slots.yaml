@@ -1,0 +1,78 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hcp-slots
+  namespace: thanos
+  annotations:
+    # Prometheus Operator CRD (installed by the monitoring Application) may not exist yet when ArgoCD dry-runs this resource
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  labels:
+    app.kubernetes.io/name: alerting-rules
+    app.kubernetes.io/managed-by: Helm
+    operator.thanos.io/prometheus-rule: "true"
+spec:
+  groups:
+    # Slot claims live in seaplane-db, not in any Kubernetes API, so capacity
+    # comes from the seaplane-operator rather than kube-state-metrics.
+    #
+    # Every operator replica reads the whole database and so exports identical
+    # series, one set per pod. Collapse them with max by, never sum: sum would
+    # silently multiply every capacity number by the replica count.
+    - name: hcp-slots-recording
+      rules:
+        - record: hcpslot:slots_total
+          expr: |
+            max by (management_cluster) (seaplane_hcp_slots_total)
+
+        - record: hcpslot:slots_claimed
+          expr: |
+            max by (management_cluster) (seaplane_hcp_slots_claimed)
+
+        # The operator reports both gauges for every management cluster,
+        # including empty ones, so this never drops an MC for want of a claims
+        # series.
+        - record: hcpslot:slots_free
+          expr: |
+            hcpslot:slots_total - hcpslot:slots_claimed
+
+    - name: hcp-slots-alerts
+      rules:
+        # Regional, not per-MC. The operator places each cluster on the first
+        # management cluster with a free slot, so MCs fill in order and
+        # individual ones sitting at zero free is normal steady state. Regional
+        # headroom is what actually means "we cannot place clusters soon".
+        - alert: HCPSlotsNearlyFull
+          expr: |
+            (sum(hcpslot:slots_free) / sum(hcpslot:slots_total)) < {{ .Values.hcpSlots.nearlyFullRatio }}
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: HCP slot capacity in this region is nearly exhausted
+            description: >-
+              Only {{ "{{" }} $value | humanizePercentage {{ "}}" }} of HCP slots
+              are free across the region. New hosted control planes will stop
+              being placeable once this reaches zero.
+            runbook: >-
+              1. Open the HCP Slots dashboard, Regional capacity row, to see free slots and the burn-down trend.
+              2. Check the per-MC distribution row: if free slots are spread thin rather than concentrated, the region genuinely needs more capacity.
+              3. Compare claimed against the number of hosted clusters you expect. A large unexplained gap suggests claims are being held by clusters that no longer exist.
+              4. To add capacity, provision another management cluster, or raise management_cluster_defaults.hcp_slot_count in config/ and re-render.
+              5. Alert auto-recovers when free slot headroom rises back above the threshold.
+
+        - alert: HCPSlotsFull
+          expr: |
+            sum(hcpslot:slots_free) == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: No free HCP slots remain in this region
+            description: >-
+              Every HCP slot on every management cluster in this region is
+              claimed. Placement of new hosted control planes is failing.
+            runbook: >-
+              1. Open the HCP Slots dashboard, Regional capacity row, and confirm free slots is zero rather than a scrape gap.
+              2. Check the seaplane-operator logs for "No management cluster has a free HCP slot", which confirms placement is being refused.
+              3. Provision another management cluster, or raise management_cluster_defaults.hcp_slot_count in config/ and re-render, to restore capacity.
+              4. Alert auto-recovers once any slot is freed or new capacity is added.

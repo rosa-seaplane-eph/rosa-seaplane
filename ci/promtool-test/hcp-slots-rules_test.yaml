@@ -1,0 +1,139 @@
+evaluation_interval: 1m
+
+rule_files:
+  - rules.yaml
+
+tests:
+  # Recording rules collapse the per-replica duplicates. Three operator pods
+  # export the same values; the result must be the value, not three times it.
+  - interval: 1m
+    input_series:
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "60x10"
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-01", pod="seaplane-operator-1"}'
+        values: "60x10"
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-01", pod="seaplane-operator-2"}'
+        values: "60x10"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "20x10"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-01", pod="seaplane-operator-1"}'
+        values: "20x10"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-01", pod="seaplane-operator-2"}'
+        values: "20x10"
+    promql_expr_test:
+      - expr: hcpslot:slots_total
+        eval_time: 5m
+        exp_samples:
+          - labels: 'hcpslot:slots_total{management_cluster="mc-01"}'
+            value: 60
+      - expr: hcpslot:slots_claimed
+        eval_time: 5m
+        exp_samples:
+          - labels: 'hcpslot:slots_claimed{management_cluster="mc-01"}'
+            value: 20
+      - expr: hcpslot:slots_free
+        eval_time: 5m
+        exp_samples:
+          - labels: 'hcpslot:slots_free{management_cluster="mc-01"}'
+            value: 40
+
+  # A management cluster with no claims must report full headroom, not drop out.
+  - interval: 1m
+    input_series:
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-02", pod="seaplane-operator-0"}'
+        values: "60x10"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-02", pod="seaplane-operator-0"}'
+        values: "0x10"
+    promql_expr_test:
+      - expr: hcpslot:slots_free
+        eval_time: 5m
+        exp_samples:
+          - labels: 'hcpslot:slots_free{management_cluster="mc-02"}'
+            value: 60
+
+  # Free headroom is summed across MCs, so one full MC alongside an empty one
+  # is not nearly-full: 60 free of 120 is 50%.
+  - interval: 1m
+    input_series:
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "60x40"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "60x40"
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-02", pod="seaplane-operator-0"}'
+        values: "60x40"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-02", pod="seaplane-operator-0"}'
+        values: "0x40"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: HCPSlotsNearlyFull
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: HCPSlotsFull
+        exp_alerts: []
+
+  # 12 free of 120 is 10%, under the 20% threshold.
+  - interval: 1m
+    input_series:
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "60x40"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "60x40"
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-02", pod="seaplane-operator-0"}'
+        values: "60x40"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-02", pod="seaplane-operator-0"}'
+        values: "48x40"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: HCPSlotsNearlyFull
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "HCP slot capacity in this region is nearly exhausted"
+              description: "Only 10% of HCP slots are free across the region. New hosted control planes will stop being placeable once this reaches zero."
+              runbook: "1. Open the HCP Slots dashboard, Regional capacity row, to see free slots and the burn-down trend. 2. Check the per-MC distribution row: if free slots are spread thin rather than concentrated, the region genuinely needs more capacity. 3. Compare claimed against the number of hosted clusters you expect. A large unexplained gap suggests claims are being held by clusters that no longer exist. 4. To add capacity, provision another management cluster, or raise management_cluster_defaults.hcp_slot_count in config/ and re-render. 5. Alert auto-recovers when free slot headroom rises back above the threshold."
+      - eval_time: 35m
+        alertname: HCPSlotsFull
+        exp_alerts: []
+
+  # Every slot on every MC claimed: both alerts fire, nearly-full included.
+  - interval: 1m
+    input_series:
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "60x40"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "60x40"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: HCPSlotsFull
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "No free HCP slots remain in this region"
+              description: "Every HCP slot on every management cluster in this region is claimed. Placement of new hosted control planes is failing."
+              runbook: "1. Open the HCP Slots dashboard, Regional capacity row, and confirm free slots is zero rather than a scrape gap. 2. Check the seaplane-operator logs for \"No management cluster has a free HCP slot\", which confirms placement is being refused. 3. Provision another management cluster, or raise management_cluster_defaults.hcp_slot_count in config/ and re-render, to restore capacity. 4. Alert auto-recovers once any slot is freed or new capacity is added."
+      - eval_time: 35m
+        alertname: HCPSlotsNearlyFull
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "HCP slot capacity in this region is nearly exhausted"
+              description: "Only 0% of HCP slots are free across the region. New hosted control planes will stop being placeable once this reaches zero."
+              runbook: "1. Open the HCP Slots dashboard, Regional capacity row, to see free slots and the burn-down trend. 2. Check the per-MC distribution row: if free slots are spread thin rather than concentrated, the region genuinely needs more capacity. 3. Compare claimed against the number of hosted clusters you expect. A large unexplained gap suggests claims are being held by clusters that no longer exist. 4. To add capacity, provision another management cluster, or raise management_cluster_defaults.hcp_slot_count in config/ and re-render. 5. Alert auto-recovers when free slot headroom rises back above the threshold."
+
+  # A healthy region well under the threshold stays quiet.
+  - interval: 1m
+    input_series:
+      - series: 'seaplane_hcp_slots_total{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "60x40"
+      - series: 'seaplane_hcp_slots_claimed{management_cluster="mc-01", pod="seaplane-operator-0"}'
+        values: "5x40"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: HCPSlotsNearlyFull
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: HCPSlotsFull
+        exp_alerts: []
