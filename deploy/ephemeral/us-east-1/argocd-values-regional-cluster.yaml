@@ -16,14 +16,17 @@ eksNodePool:
 seaplane-api:
   authz:
     tables:
-      policies: us-east-1-authz-policies
-      global: us-east-1-authz-global
-      regional: us-east-1-authz-regional
+      policies: us-east-1-eph-2991eedb-authz-policies
+      global: us-east-1-eph-2991eedb-authz-global
+      regional: us-east-1-eph-2991eedb-authz-regional
   app:
     args:
       defaultClusterExpiration: ''
     ecrMirror:
       enabled: true
+    image:
+      repository: quay.io/redhat-user-workloads/rosa-tenant/rosa-seaplane-api
+      tag: on-pr-6d4e0ecfaa323bc1401472c4c9037271ea9bcbf0
   limits:
     maxRequestBodyBytes: 10485760
     maxRequestHeaderBytes: 16384
@@ -32,7 +35,7 @@ seaplane-api:
     writeTimeoutSeconds: 30
     idleTimeoutSeconds: 60
 seaplane-operator:
-  baseDomain: us-east-1.eph-dev0.rosa.devshift.org
+  baseDomain: us-east-1-eph-2991eedb.eph-dev0.rosa.devshift.org
   hcpSlotCount: 4
   ecrMirror:
     enabled: true
