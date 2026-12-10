@@ -4,10 +4,12 @@ global:
 seaplane-operator:
   replicaCount: 2
 
+  # TEMPORARY: Konflux build of rosa-seaplane-api#764, for end-to-end testing of
+  # the slot capacity metrics. Revert to the ECR image before merging.
   image:
     registry: ""
-    repository: rosa-seaplane-operator
-    tag: "792b8aaf9e5759cd89ae299550d85641f539ab0a@sha256:76077b1de4626aaa66835bc2e6629bc06166dc5df4f641b8f5b37742821034f2"
+    repository: quay.io/redhat-user-workloads/rosa-tenant/rosa-seaplane-operator
+    tag: "sha256:b2b6128a563f028d27ea731902b46d1c9c3ef94f397638aa3cbe39ba3766e7dd"
     pullPolicy: Always
 
   awsRegion: ""
