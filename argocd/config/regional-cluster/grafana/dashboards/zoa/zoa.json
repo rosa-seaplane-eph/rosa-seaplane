@@ -803,7 +803,7 @@
       "id": 99,
       "type": "stat",
       "title": "Boundary Sessions (peak)",
-      "description": "Peak concurrent boundary ECS tasks in the dashboard time range: max over time of the sum across matching {cluster}-zoa-boundary clusters (instant fleet-wide concurrency, not sum of per-cluster peaks). Respects Cluster dropdown. Use with Access availability: HTTP 2xx on session start does not guarantee boundaries stay running on ECS.",
+      "description": "Peak concurrent boundary ECS tasks per {cluster}-zoa-boundary in the dashboard time range, summed when Cluster=All (same basis as Activity boundary bar). Respects Cluster dropdown. HTTP 2xx on Access session start does not guarantee boundaries stay running on ECS.",
       "gridPos": {
         "x": 0,
         "y": 5,
@@ -817,7 +817,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max_over_time(sum(aws_ecs_containerinsights_task_count_maximum{dimension_ClusterName=~\"$cluster-zoa-boundary\"})[$__range]) or vector(0)",
+          "expr": "sum(max by (dimension_ClusterName) (max_over_time(aws_ecs_containerinsights_task_count_maximum{dimension_ClusterName=~\"$cluster-zoa-boundary\"}[$__range]))) or vector(0)",
           "instant": true
         }
       ],
