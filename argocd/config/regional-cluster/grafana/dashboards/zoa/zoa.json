@@ -109,7 +109,7 @@
       "id": 1,
       "type": "row",
       "title": "ZOA SLO Overview",
-      "description": "Ratio SLIs (availability, TA and break-glass HTTP success, Lambda error rate) and window totals (executions, GrantCount, max boundary ECS sessions): aggregated over the dashboard time range and aligned with Activity Overview bars. P99 latency and DLQ depth: last sample at the end of the selected range (operational gauges). Thanos alerts use separate rolling windows on recording rules.",
+      "description": "Ratio SLIs (availability, TA success rate, Lambda error rate) and window totals (executions, GrantCount, max boundary ECS sessions): aggregated over the dashboard time range and aligned with Activity Overview bars. Break-glass create/activate use route-scoped HTTP availability (non-5xx), same family as API availability. P99 latency and DLQ depth: last sample at the end of the selected range (operational gauges). Thanos alerts use separate rolling windows on recording rules.",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -353,7 +353,7 @@
     {
       "id": 81,
       "type": "stat",
-      "title": "BG Request Success Rate",
+      "title": "BG Request Availability",
       "gridPos": {
         "x": 12,
         "y": 1,
@@ -367,7 +367,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/{profile}/requests\", dimension_StatusClass=\"2xx\", cluster=~\"$cluster\"}[$__range])) / sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/{profile}/requests\", cluster=~\"$cluster\"}[$__range]))) and on() (sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/{profile}/requests\", cluster=~\"$cluster\"}[$__range])) > 0)",
+          "expr": "((sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/{profile}/requests\", cluster=~\"$cluster\"}[$__range])) - (sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/{profile}/requests\", dimension_StatusClass=\"5xx\", cluster=~\"$cluster\"}[$__range])) or vector(0))) / sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/{profile}/requests\", cluster=~\"$cluster\"}[$__range]))) and on() (sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/{profile}/requests\", cluster=~\"$cluster\"}[$__range])) > 0)",
           "instant": true
         }
       ],
@@ -395,24 +395,24 @@
                 "color": "red"
               },
               {
-                "value": 0.9,
+                "value": 0.95,
                 "color": "yellow"
               },
               {
-                "value": 0.95,
+                "value": 0.99,
                 "color": "green"
               }
             ]
           }
         }
       },
-      "description": "Window SLI: HTTP 2xx / all status classes on POST .../breakglass/{profile}/requests over $__range. Includes intentional 4xx from e2e negative cases. SLO target 95%. Alert: ZOABreakglassRequestSuccessRateBelowSLO."
+      "description": "Window SLI: non-5xx / total on POST .../breakglass/{profile}/requests over $__range (same basis as zoa:bg_request_availability). 4xx do not burn the SLI. SLO target 99%. Alert: ZOABreakglassRequestAvailabilityBelowSLO."
     },
     {
       "id": 82,
       "type": "stat",
-      "title": "BG Activate Success Rate",
-      "description": "Window SLI: HTTP 2xx / all status classes on POST .../requests/{id}/activate over $__range (same basis as alert ZOABreakglassActivateSuccessRateBelowSLO). SLO target 95%.",
+      "title": "BG Activate Availability",
+      "description": "Window SLI: non-5xx / total on POST .../requests/{id}/activate over $__range (same basis as zoa:bg_activate_availability). SLO target 99%. Alert: ZOABreakglassActivateAvailabilityBelowSLO.",
       "gridPos": {
         "x": 15,
         "y": 1,
@@ -426,7 +426,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/requests/{id}/activate\", dimension_StatusClass=\"2xx\", cluster=~\"$cluster\"}[$__range])) / sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/requests/{id}/activate\", cluster=~\"$cluster\"}[$__range]))) and on() (sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/requests/{id}/activate\", cluster=~\"$cluster\"}[$__range])) > 0)",
+          "expr": "((sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/requests/{id}/activate\", cluster=~\"$cluster\"}[$__range])) - (sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/requests/{id}/activate\", dimension_StatusClass=\"5xx\", cluster=~\"$cluster\"}[$__range])) or vector(0))) / sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/requests/{id}/activate\", cluster=~\"$cluster\"}[$__range]))) and on() (sum(sum_over_time(aws_zoa_http_request_count_sum{dimension_HandlerMode=\"api\", dimension_RouteTemplate=\"POST /api/v0/breakglass/requests/{id}/activate\", cluster=~\"$cluster\"}[$__range])) > 0)",
           "instant": true
         }
       ],
@@ -454,11 +454,11 @@
                 "color": "red"
               },
               {
-                "value": 0.9,
+                "value": 0.95,
                 "color": "yellow"
               },
               {
-                "value": 0.95,
+                "value": 0.99,
                 "color": "green"
               }
             ]
