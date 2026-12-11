@@ -16,9 +16,9 @@ eksNodePool:
 seaplane-api:
   authz:
     tables:
-      policies: us-east-1-authz-policies
-      global: us-east-1-authz-global
-      regional: us-east-1-authz-regional
+      policies: us-east-1-eph-b59f21-authz-policies
+      global: us-east-1-eph-b59f21-authz-global
+      regional: us-east-1-eph-b59f21-authz-regional
   app:
     args:
       defaultClusterExpiration: ''
@@ -30,7 +30,7 @@ seaplane-api:
     writeTimeoutSeconds: 30
     idleTimeoutSeconds: 60
 seaplane-operator:
-  baseDomain: us-east-1.eph-dev0.rosa.devshift.org
+  baseDomain: us-east-1-eph-b59f21.eph-ci0.rosa.devshift.org
   hcpSlotCount: 4
   ecrMirror:
     enabled: true
