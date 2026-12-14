@@ -21,9 +21,12 @@ seaplane-api:
   app:
     name: platform-api
     image:
-      registry: ""
+      # TEMPORARY: Konflux PR build from openshift-online/rosa-seaplane-api#784,
+      # so the ephemeral can exercise AWS IAM login. Revert before merge;
+      # PR images expire 5 days after the build.
+      registry: quay.io/redhat-user-workloads/rosa-tenant
       repository: rosa-seaplane-api
-      tag: "f477293e8136388184ff0ea3ccbda7904c20907e@sha256:30e22062062dfda7580835290251413ee724c9136dac7c6f942b801ae5929a47"
+      tag: "on-pr-dde2a58ad90ff226129735c6f673d9eba21457b1@sha256:7c7cdcbd2759b5d517af98e33143a4437974856e6be07f04440e04ec44a9ae9d"
       pullPolicy: Always
 
     # Application arguments
