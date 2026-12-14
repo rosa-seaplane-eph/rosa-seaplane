@@ -119,3 +119,15 @@ variable "seaplane_db_reader_username" {
   type        = string
   default     = "zoa_ro"
 }
+
+variable "login_oidc_issuer_url" {
+  description = "Issuer used for AWS IAM hosted-cluster login."
+  type        = string
+  default     = ""
+}
+
+variable "login_oidc_signing_key_arn" {
+  description = "Signing key used for AWS IAM hosted-cluster login."
+  type        = string
+  default     = ""
+}
