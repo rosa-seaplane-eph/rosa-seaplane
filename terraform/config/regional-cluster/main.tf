@@ -896,6 +896,16 @@ module "regional_oidc" {
   force_destroy = var.environment == "ephemeral"
 }
 
+# Issuer for AWS IAM hosted-cluster login. Separate from regional_oidc above,
+# which serves the service-account issuer.
+module "regional_login_oidc" {
+  count  = var.authz_tables == null ? 0 : 1
+  source = "../../modules/regional-login-oidc"
+
+  regional_id      = var.regional_id
+  signer_role_arns = [aws_iam_role.platform_api_authz[0].arn]
+}
+
 # =============================================================================
 # Grafana CloudWatch Logs (Pod Identity for CW Logs datasource)
 # =============================================================================

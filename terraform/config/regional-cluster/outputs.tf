@@ -418,3 +418,18 @@ output "deployment_name" {
   description = "Logical deployment name (ZOA Access/SSM discovery, DNS). Same value passed to module.zoa_access."
   value       = var.deployment_name
 }
+
+output "login_oidc_issuer_url" {
+  description = "Regional issuer URL for AWS IAM hosted-cluster login."
+  value       = one(module.regional_login_oidc[*].issuer_url)
+}
+
+output "login_oidc_signing_key_arn" {
+  description = "Regional KMS key ARN for AWS IAM hosted-cluster login signing."
+  value       = one(module.regional_login_oidc[*].signing_key_arn)
+}
+
+output "login_oidc_signing_key_id" {
+  description = "Regional AWS IAM login signing key ID published as the JWT kid."
+  value       = one(module.regional_login_oidc[*].signing_key_id)
+}
