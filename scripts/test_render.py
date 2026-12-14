@@ -3439,6 +3439,12 @@ def _helm_seaplane_operator(tmp_path, overrides=None):
     operator_values = overrides.setdefault("seaplane-operator", {})
     operator_values.setdefault("awsRegion", "us-east-1")
     operator_values.setdefault("baseDomain", "us-east-1.example.com")
+    installer_role = operator_values.setdefault("installerRole", {})
+    installer_role.setdefault("environmentId", "test-env")
+    installer_role.setdefault("jumpRoleArn", "arn:aws:iam::123456789012:role/test-jump-role")
+    account_access = installer_role.setdefault("accountAccess", {})
+    account_access.setdefault("tableArn", "arn:aws:dynamodb:us-east-1:123456789012:table/test-accounts")
+    account_access.setdefault("tableRegion", "us-east-1")
     values.write_text(yaml.safe_dump(overrides, default_style='"'))
     rendered = subprocess.run(
         [helm, "template", "seaplane-operator", str(SEAPLANE_OPERATOR_CHART),
