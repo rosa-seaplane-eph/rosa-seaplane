@@ -109,6 +109,9 @@ worker_node_ami:
 worker_node_root_volume_size: 50
 
 regional_cluster:
+  # @doc regional_cluster.enable_bootstrap_node_group Keep the original bootstrap managed node group. Disable only after validating recovery capacity; its IAM role and launch template are retained.
+  # @used-by regional_cluster.enable_bootstrap_node_group pipeline-regional-cluster-inputs/terraform.json.j2
+  enable_bootstrap_node_group: true
   # @doc regional_cluster.enable_bootstrap_recovery_node_group Add a separate AL2023 managed node group for bootstrap recovery. Original bootstrap and Karpenter AMIs are retained.
   # @used-by regional_cluster.enable_bootstrap_recovery_node_group pipeline-regional-cluster-inputs/terraform.json.j2
   enable_bootstrap_recovery_node_group: false
@@ -268,6 +271,9 @@ regional_cluster:
   zoa_lambda_access_concurrency: 10
 
 management_cluster_defaults:
+  # @doc management_cluster_defaults.enable_bootstrap_node_group Keep the original bootstrap managed node group. Disable only after validating recovery capacity. Can be overridden per provision_mcs entry.
+  # @used-by management_cluster_defaults.enable_bootstrap_node_group pipeline-management-cluster-inputs/terraform.json.j2
+  enable_bootstrap_node_group: true
   # @doc management_cluster_defaults.enable_bootstrap_recovery_node_group Add a separate AL2023 managed node group for bootstrap recovery. Can be overridden per provision_mcs entry.
   # @used-by management_cluster_defaults.enable_bootstrap_recovery_node_group pipeline-management-cluster-inputs/terraform.json.j2
   enable_bootstrap_recovery_node_group: false
@@ -446,6 +452,9 @@ applications:
 #     # @doc mc.enable_bastion Per-MC bastion override. Defaults to management_cluster_defaults.enable_bastion.
 #     # @used-by mc.enable_bastion pipeline-management-cluster-inputs/terraform.json.j2
 #     enable_bastion: true
+#     # @doc mc.enable_bootstrap_node_group Per-MC switch for retaining the original bootstrap managed group. Defaults to management_cluster_defaults.enable_bootstrap_node_group.
+#     # @used-by mc.enable_bootstrap_node_group pipeline-management-cluster-inputs/terraform.json.j2
+#     enable_bootstrap_node_group: true
 #     # @doc mc.enable_bootstrap_recovery_node_group Per-MC opt-in for temporary AL2023 bootstrap capacity. Defaults to management_cluster_defaults.enable_bootstrap_recovery_node_group.
 #     # @used-by mc.enable_bootstrap_recovery_node_group pipeline-management-cluster-inputs/terraform.json.j2
 #     enable_bootstrap_recovery_node_group: false

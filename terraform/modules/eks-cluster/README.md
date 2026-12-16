@@ -104,6 +104,7 @@ module "regional_cluster" {
 
 | Name                                   | Description                                                                                    | Default  |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------- | -------- |
+| `enable_bootstrap_node_group`          | Retain the original group; disabling it requires recovery capacity                             | `true`   |
 | `enable_bootstrap_recovery_node_group` | Add a separate two-node EKS-managed AL2023 bootstrap group                                     | `false`  |
 | `bootstrap_recovery_node_version`      | Explicit Kubernetes minor version for the recovery group                                       | `"1.34"` |
 | `bootstrap_node_group_taints`          | List of `{key, value, effect}` taints on the original group; recovery capacity must be enabled | `[]`     |
@@ -111,8 +112,11 @@ module "regional_cluster" {
 Use separate applies to add and verify capacity before setting eviction taints.
 `NO_EXECUTE` bypasses PodDisruptionBudgets; `NO_SCHEDULE` does not evict existing
 pods. See the [bootstrap recovery procedure](../../../docs/sop/eks-bootstrap-recovery.md)
-for configuration, migration phases, and validation. The first phase retains
-the original managed group, its resource address, and all RHEL AMI pins.
+for configuration, migration phases, and validation. A `moved` block preserves
+the original group's state as its address becomes `karpenter_bootstrap[0]`.
+Disabling it removes only the managed group; its launch template, node IAM
+resources, and RHEL AMI pins remain available for restoration. Add and validate
+recovery capacity in an earlier apply before disabling the original group.
 
 ## Outputs
 

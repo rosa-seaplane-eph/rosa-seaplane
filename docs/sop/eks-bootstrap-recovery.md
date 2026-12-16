@@ -1,9 +1,9 @@
 # EKS bootstrap recovery: temporary AL2023 capacity
 
-This is the first phase of recovering an EKS 1.34 cluster whose RHEL bootstrap
-managed node group is recorded as 1.36. It adds a separate, opt-in AL2023 group
-and Terraform-managed taints for a subsequent evacuation phase. It does not yet
-implement removal/recreation of the original group or control-plane upgrades.
+This procedure recovers bootstrap capacity on an EKS 1.34 cluster whose RHEL
+managed node group is recorded as 1.36. It supports separate applies to add
+AL2023 capacity, taint the original group, and remove/recreate the original
+group. Per-cluster control-plane upgrade configuration is a subsequent phase.
 
 The existing RHEL platform and HCP-slot AMI pins are retained. Retaining their
 1.36 kubelets while the control plane catches up is an explicitly accepted
@@ -16,12 +16,14 @@ existing `config/<environment>/<region>.yaml`):
 
 ```yaml
 regional_cluster:
+  enable_bootstrap_node_group: true
   enable_bootstrap_recovery_node_group: true
   bootstrap_recovery_node_version: "1.34"
   bootstrap_node_group_taints: []
 
 provision_mcs:
   mc01:
+    enable_bootstrap_node_group: true
     enable_bootstrap_recovery_node_group: true
     bootstrap_recovery_node_version: "1.34"
     bootstrap_node_group_taints: []
@@ -29,8 +31,13 @@ provision_mcs:
 
 Omit the RC or MC opt-in to test one cluster first. MC settings can also be
 inherited from `management_cluster_defaults`; an explicit `false` or empty taint
-list in an MC entry overrides that default. All committed environment defaults
-leave recovery disabled and the original group untainted.
+list in an MC entry overrides that default. Global defaults retain the original
+group and disable recovery. **This recovery branch's ephemeral configuration is
+already in the retirement phase:** both RC and MC enable recovery and disable
+the original group. Its earlier evacuation taints are retained in config.
+Override those settings with the first-apply example above when reproducing the
+full transition on a new test environment. Integration and stage inherit the
+non-recovery global defaults.
 
 Regenerate with `uv run scripts/render.py` and commit the source and generated
 `deploy/` files together. For a developer-managed ephemeral environment, copy
@@ -47,9 +54,12 @@ make ephemeral-provision REPO=<owner>/rosa-seaplane BRANCH=feat/eks-bootstrap-re
 make ephemeral-resync ID=<environment-id>
 ```
 
-The intended Terraform plan adds exactly a recovery launch template and managed
-node group per opted-in cluster. It must not replace the original bootstrap
-group, its launch template or IAM role, or change the control-plane version.
+With the first-apply settings above, the intended Terraform plan adds exactly a
+recovery launch template and managed node group per opted-in cluster. It must
+not replace the original bootstrap group, its launch template or IAM role, or
+change the control-plane version. A `moved` block maps the original group's
+unindexed Terraform address to `[0]`; this address change does not itself
+replace the group.
 Review the deployment plan against existing state; mocked tests cannot prove
 this property for a live environment with drift.
 
@@ -109,27 +119,59 @@ ArgoCD and the hosted control planes remain healthy before proceeding. A
 successful taint update is not proof of completed evacuation. Scheduling
 constraints and tolerations still apply.
 
+## Subsequent apply: remove the original managed group
+
+An empty or tainted group still has its recorded 1.36 version. Once the recovery
+group is already `ACTIVE`, its nodes are ready, and the required workloads have
+moved, disable the original group in a separate config commit:
+
+```yaml
+regional_cluster:
+  enable_bootstrap_node_group: false
+  enable_bootstrap_recovery_node_group: true
+
+provision_mcs:
+  mc01:
+    enable_bootstrap_node_group: false
+    enable_bootstrap_recovery_node_group: true
+```
+
+Render, commit, and apply via the selected environment's pipelines. For an
+existing test deployment using this branch's ephemeral defaults, these values
+are already set. Check any `.ephemeral-env/` or region-level overrides that may
+take precedence over them.
+
+The expected plan destroys only the original
+`aws_eks_node_group.karpenter_bootstrap[0]` per selected cluster. Its launch
+template, shared IAM role/policies/instance profile, recovery group, and EKS
+cluster must remain. The singleton-to-`[0]` state move is automatic; do not
+manually remove the group from Terraform state. Configured taints are ignored
+while the original group is disabled.
+
+Addon dependencies include both node-group collections so addons can use
+recovery-only capacity. Terraform rejects configuration that disables both
+groups, but this is not a live-readiness check. Do not create replacement
+capacity and remove the original in the same apply: the dependency graph does
+not establish a verified handover. Likewise, keep the control-plane target at
+1.34 until this deletion finishes. Verify the original group is actually gone
+before the later control-plane upgrade apply.
+
 ## Following phases
 
-The original managed group remains present in this first implementation. An
-empty or tainted group still has its recorded 1.36 version, so this commit alone
-does not unblock the control-plane upgrade.
+Later commits/applies must:
 
-Later commits must:
-
-1. Remove only the original managed group while preserving its role and launch
-   template. Rewire addon dependencies to the remaining bootstrap capacity;
-   several currently reference the original group directly. Do not delete the
-   last managed group using the shared node role.
-2. Expose a per-cluster control-plane target through config and the pipeline;
+1. Expose a per-cluster control-plane target through config and the pipeline;
    both roots currently use the shared EKS module's 1.34 default. Keep stage's
    revision pin in mind when promoting any recovery change.
-3. Advance the control plane to 1.35, then the recovery group to 1.35. Repeat for
+2. Advance the control plane to 1.35, then the recovery group to 1.35. Repeat for
    1.36. Choose compatible addon versions at each step, retaining deliberate
    pins such as the metrics-server regression workaround where required.
-4. Recreate the original RHEL group at control-plane 1.36, with its recovery
-   taints cleared. Validate its capacity before moving workloads back.
-5. Implement evacuation of the temporary group, then set its enable flag to
+3. At control-plane 1.36, restore `enable_bootstrap_node_group: true` and clear
+   `bootstrap_node_group_taints: []`, keeping recovery enabled. This recreates
+   the original RHEL group with the retained launch template and role. Validate
+   its capacity before moving workloads back; retained `NO_EXECUTE` taints would
+   otherwise evict pods from the restored nodes.
+4. Implement evacuation of the temporary group, then set its enable flag to
    `false`. The original group must be restored and healthy before removal.
 
 Use separate commits/applies and observed readiness between phases. Taints

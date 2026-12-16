@@ -74,6 +74,17 @@ variable "worker_node_root_volume_size" {
   default     = 50
 }
 
+variable "enable_bootstrap_node_group" {
+  description = "Keep the original bootstrap managed node group. Disable only after the recovery group is ready; its IAM role and launch template are retained."
+  type        = bool
+  default     = true
+
+  validation {
+    condition     = var.enable_bootstrap_node_group || var.enable_bootstrap_recovery_node_group
+    error_message = "At least one bootstrap managed node group must remain enabled. Verify recovery capacity before disabling the original group."
+  }
+}
+
 variable "enable_bootstrap_recovery_node_group" {
   description = "Add a separate EKS-optimized AL2023 managed node group for bootstrap recovery. Does not change the original group or Karpenter AMIs."
   type        = bool

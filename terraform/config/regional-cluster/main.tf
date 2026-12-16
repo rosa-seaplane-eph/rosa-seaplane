@@ -302,6 +302,7 @@ module "regional_cluster" {
   worker_node_root_volume_size = var.worker_node_root_volume_size
 
   enable_bootstrap_recovery_node_group = var.enable_bootstrap_recovery_node_group
+  enable_bootstrap_node_group          = var.enable_bootstrap_node_group
   bootstrap_recovery_node_version     = var.bootstrap_recovery_node_version
   bootstrap_node_group_taints          = var.bootstrap_node_group_taints
 }

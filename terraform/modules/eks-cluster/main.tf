@@ -241,7 +241,7 @@ resource "aws_eks_addon" "coredns" {
   cluster_name = aws_eks_cluster.main.name
   addon_name   = "coredns"
   tags         = local.common_tags
-  depends_on   = [aws_eks_node_group.karpenter_bootstrap]
+  depends_on   = [aws_eks_node_group.karpenter_bootstrap, aws_eks_node_group.bootstrap_recovery]
 }
 
 resource "aws_eks_addon" "metrics_server" {
@@ -256,14 +256,14 @@ resource "aws_eks_addon" "metrics_server" {
   # metrics-server. https://github.com/kubernetes-sigs/metrics-server/issues/1868
   addon_version = "v0.8.1-eksbuild.10"
   tags          = local.common_tags
-  depends_on    = [aws_eks_node_group.karpenter_bootstrap]
+  depends_on    = [aws_eks_node_group.karpenter_bootstrap, aws_eks_node_group.bootstrap_recovery]
 }
 
 resource "aws_eks_addon" "pod_identity" {
   cluster_name = aws_eks_cluster.main.name
   addon_name   = "eks-pod-identity-agent"
   tags         = local.common_tags
-  depends_on   = [aws_eks_node_group.karpenter_bootstrap]
+  depends_on   = [aws_eks_node_group.karpenter_bootstrap, aws_eks_node_group.bootstrap_recovery]
 }
 
 # Fixed-size node group for Karpenter + ArgoCD (system-cluster-critical).
@@ -304,6 +304,8 @@ resource "aws_launch_template" "karpenter_bootstrap" {
 }
 
 resource "aws_eks_node_group" "karpenter_bootstrap" {
+  count = var.enable_bootstrap_node_group ? 1 : 0
+
   cluster_name    = aws_eks_cluster.main.name
   node_group_name = "${local.cluster_id}-karpenter-bootstrap"
   node_role_arn   = aws_iam_role.karpenter_node.arn
@@ -382,7 +384,7 @@ resource "aws_eks_addon" "kube_proxy" {
   addon_name   = "kube-proxy"
   tags         = local.common_tags
 
-  depends_on = [aws_eks_node_group.karpenter_bootstrap]
+  depends_on = [aws_eks_node_group.karpenter_bootstrap, aws_eks_node_group.bootstrap_recovery]
 }
 
 resource "aws_eks_addon" "ebs_csi" {
@@ -390,7 +392,7 @@ resource "aws_eks_addon" "ebs_csi" {
   addon_name   = "aws-ebs-csi-driver"
   tags         = local.common_tags
 
-  depends_on = [aws_eks_node_group.karpenter_bootstrap, aws_eks_addon.pod_identity, aws_eks_pod_identity_association.ebs_csi]
+  depends_on = [aws_eks_node_group.karpenter_bootstrap, aws_eks_node_group.bootstrap_recovery, aws_eks_addon.pod_identity, aws_eks_pod_identity_association.ebs_csi]
 }
 
 # AWS Secrets Store CSI Driver Provider (e.g. for kube-applier or service secret mounting)
@@ -407,5 +409,5 @@ resource "aws_eks_addon" "aws_secrets_store_csi_driver_provider" {
     }
   })
 
-  depends_on = [aws_eks_node_group.karpenter_bootstrap]
+  depends_on = [aws_eks_node_group.karpenter_bootstrap, aws_eks_node_group.bootstrap_recovery]
 }

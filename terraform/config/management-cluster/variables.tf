@@ -159,6 +159,12 @@ variable "worker_node_root_volume_size" {
   default     = 50
 }
 
+variable "enable_bootstrap_node_group" {
+  description = "Keep the original bootstrap managed node group; recovery capacity is required when disabled."
+  type        = bool
+  default     = true
+}
+
 variable "enable_bootstrap_recovery_node_group" {
   description = "Add temporary AL2023 bootstrap capacity alongside the original managed node group."
   type        = bool

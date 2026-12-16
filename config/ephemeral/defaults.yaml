@@ -83,6 +83,7 @@ regional_cluster:
   # during provision (--provision-override-file). Tags in this file would pin Konflux builds
   # and prevent testing rosa-seaplane-zoa PR images in CI.
   enable_bootstrap_recovery_node_group: true
+  enable_bootstrap_node_group: false
   bootstrap_recovery_node_version: "1.34"
   bootstrap_node_group_taints: 
   - key: seaplane.io/bootstrap-recovery
@@ -105,6 +106,7 @@ management_cluster_defaults:
   # token refreshed for zero-egress dataplane image pulls.
   enable_ecr_creds_sync: true
   enable_bootstrap_recovery_node_group: true
+  enable_bootstrap_node_group: false
   bootstrap_recovery_node_version: "1.34"
   bootstrap_node_group_taints:
   - key: seaplane.io/bootstrap-recovery

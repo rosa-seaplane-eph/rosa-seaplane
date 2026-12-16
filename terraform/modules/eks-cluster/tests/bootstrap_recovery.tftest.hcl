@@ -75,7 +75,7 @@ run "disabled_preserves_original_bootstrap" {
     error_message = "Recovery capacity must be opt-in."
   }
   assert {
-    condition     = aws_launch_template.karpenter_bootstrap.image_id == var.worker_node_ami_id && aws_eks_node_group.karpenter_bootstrap.ami_type == "CUSTOM" && length(aws_eks_node_group.karpenter_bootstrap.taint) == 0
+    condition     = length(aws_eks_node_group.karpenter_bootstrap) == 1 && aws_launch_template.karpenter_bootstrap.image_id == var.worker_node_ami_id && aws_eks_node_group.karpenter_bootstrap[0].ami_type == "CUSTOM" && length(aws_eks_node_group.karpenter_bootstrap[0].taint) == 0
     error_message = "Default plans must retain the original RHEL AMI and leave it untainted."
   }
 }
@@ -104,11 +104,11 @@ run "recovery_does_not_inherit_custom_image_or_userdata" {
     error_message = "Recovery needs the AL2023 root device and encrypted storage."
   }
   assert {
-    condition     = aws_eks_node_group.bootstrap_recovery[0].node_role_arn == aws_iam_role.karpenter_node.arn && aws_eks_node_group.bootstrap_recovery[0].node_role_arn == aws_eks_node_group.karpenter_bootstrap.node_role_arn && toset(aws_eks_node_group.bootstrap_recovery[0].subnet_ids) == toset(var.private_subnet_ids)
+    condition     = aws_eks_node_group.bootstrap_recovery[0].node_role_arn == aws_iam_role.karpenter_node.arn && aws_eks_node_group.bootstrap_recovery[0].node_role_arn == aws_eks_node_group.karpenter_bootstrap[0].node_role_arn && toset(aws_eks_node_group.bootstrap_recovery[0].subnet_ids) == toset(var.private_subnet_ids)
     error_message = "Recovery must preserve node-role access and use the existing private subnets."
   }
   assert {
-    condition     = aws_launch_template.karpenter_bootstrap.image_id == var.worker_node_ami_id && aws_eks_node_group.karpenter_bootstrap.node_group_name == "recovery-test-karpenter-bootstrap" && length(aws_eks_node_group.karpenter_bootstrap.taint) == 0
+    condition     = aws_launch_template.karpenter_bootstrap.image_id == var.worker_node_ami_id && aws_eks_node_group.karpenter_bootstrap[0].node_group_name == "recovery-test-karpenter-bootstrap" && length(aws_eks_node_group.karpenter_bootstrap[0].taint) == 0
     error_message = "Adding recovery capacity must preserve the original group and its AMI without evictions."
   }
 }
@@ -135,7 +135,7 @@ run "taints_require_recovery_capacity" {
     bootstrap_node_group_taints = [{ key = "seaplane.io/bootstrap-recovery", value = "retiring", effect = "NO_EXECUTE" }]
   }
 
-  expect_failures = [aws_eks_node_group.karpenter_bootstrap]
+  expect_failures = [aws_eks_node_group.karpenter_bootstrap[0]]
 }
 
 run "taints_apply_only_to_original_group" {
@@ -147,7 +147,7 @@ run "taints_apply_only_to_original_group" {
   }
 
   assert {
-    condition     = one(aws_eks_node_group.karpenter_bootstrap.taint).effect == "NO_EXECUTE" && length(aws_eks_node_group.bootstrap_recovery[0].taint) == 0
+    condition     = one(aws_eks_node_group.karpenter_bootstrap[0].taint).effect == "NO_EXECUTE" && length(aws_eks_node_group.bootstrap_recovery[0].taint) == 0
     error_message = "Evacuation taints must not be applied to the replacement capacity."
   }
 }
@@ -161,4 +161,55 @@ run "reject_kubernetes_style_taint_effect" {
   }
 
   expect_failures = [var.bootstrap_node_group_taints]
+}
+
+run "retire_original_preserves_recovery_and_shared_resources" {
+  command = plan
+
+  variables {
+    enable_bootstrap_node_group          = false
+    enable_bootstrap_recovery_node_group = true
+    bootstrap_node_group_taints          = [{ key = "seaplane.io/bootstrap-recovery", value = "retiring", effect = "NO_EXECUTE" }]
+  }
+
+  assert {
+    condition     = length(aws_eks_node_group.karpenter_bootstrap) == 0 && length(aws_eks_node_group.bootstrap_recovery) == 1 && aws_eks_node_group.bootstrap_recovery[0].version == "1.34"
+    error_message = "Retirement must remove the original group, not merely scale it down, while retaining recovery capacity."
+  }
+  assert {
+    condition     = aws_launch_template.karpenter_bootstrap.image_id == var.worker_node_ami_id && aws_eks_node_group.bootstrap_recovery[0].node_role_arn == aws_iam_role.karpenter_node.arn && aws_iam_instance_profile.karpenter_node.role == aws_iam_role.karpenter_node.name
+    error_message = "The original launch template and shared node IAM resources must survive retirement."
+  }
+  assert {
+    condition     = aws_eks_cluster.main.version == "1.34" && length(aws_eks_node_group.bootstrap_recovery[0].taint) == 0
+    error_message = "Retiring the original group must not upgrade the control plane or taint replacement capacity."
+  }
+}
+
+run "reject_removing_last_bootstrap_group" {
+  command = plan
+
+  variables {
+    enable_bootstrap_node_group          = false
+    enable_bootstrap_recovery_node_group = false
+  }
+
+  expect_failures = [var.enable_bootstrap_node_group]
+}
+
+run "restore_original_alongside_recovery" {
+  command = plan
+
+  variables {
+    cluster_version                     = "1.36"
+    enable_bootstrap_node_group          = true
+    enable_bootstrap_recovery_node_group = true
+    bootstrap_recovery_node_version     = "1.36"
+    bootstrap_node_group_taints          = []
+  }
+
+  assert {
+    condition     = length(aws_eks_node_group.karpenter_bootstrap) == 1 && length(aws_eks_node_group.bootstrap_recovery) == 1 && aws_eks_node_group.karpenter_bootstrap[0].node_group_name == "recovery-test-karpenter-bootstrap" && length(aws_eks_node_group.karpenter_bootstrap[0].taint) == 0
+    error_message = "Restore the original group without eviction taints before retiring recovery capacity."
+  }
 }

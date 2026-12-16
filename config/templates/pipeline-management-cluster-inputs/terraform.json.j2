@@ -23,6 +23,7 @@
   "zoa_deployment_name": {{ deployment_name | tojson }},
   "worker_node_ami_id": {% if worker_node_ami %}{{ worker_node_ami.id | tojson }}{% else %}""{% endif %},
   "enable_bootstrap_recovery_node_group": {% if mc.enable_bootstrap_recovery_node_group is defined %}{{ mc.enable_bootstrap_recovery_node_group | tojson }}{% else %}{{ management_cluster_defaults.enable_bootstrap_recovery_node_group | default(false) | tojson }}{% endif %},
+  "enable_bootstrap_node_group": {% if mc.enable_bootstrap_node_group is defined %}{{ mc.enable_bootstrap_node_group | tojson }}{% else %}{{ management_cluster_defaults.enable_bootstrap_node_group | default(true) | tojson }}{% endif %},
   "bootstrap_recovery_node_version": {% if mc.bootstrap_recovery_node_version is defined %}{{ mc.bootstrap_recovery_node_version | tojson }}{% else %}{{ management_cluster_defaults.bootstrap_recovery_node_version | default('1.34') | tojson }}{% endif %},
   "bootstrap_node_group_taints": {% if mc.bootstrap_node_group_taints is defined %}{{ mc.bootstrap_node_group_taints | tojson }}{% else %}{{ management_cluster_defaults.bootstrap_node_group_taints | default([]) | tojson }}{% endif %},
   "worker_node_root_volume_size": {{ worker_node_root_volume_size | tojson }},
