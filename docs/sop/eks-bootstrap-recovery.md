@@ -2,8 +2,8 @@
 
 This procedure recovers bootstrap capacity on an EKS 1.34 cluster whose RHEL
 managed node group is recorded as 1.36. It supports separate applies to add
-AL2023 capacity, taint the original group, and remove/recreate the original
-group. Per-cluster control-plane upgrade configuration is a subsequent phase.
+AL2023 capacity, taint the original group, remove/recreate the original group,
+and advance control-plane and recovery-node versions independently.
 
 The existing RHEL platform and HCP-slot AMI pins are retained. Retaining their
 1.36 kubelets while the control plane catches up is an explicitly accepted
@@ -16,6 +16,7 @@ existing `config/<environment>/<region>.yaml`):
 
 ```yaml
 regional_cluster:
+  cluster_version: "1.34"
   enable_bootstrap_node_group: true
   enable_bootstrap_recovery_node_group: true
   bootstrap_recovery_node_version: "1.34"
@@ -23,6 +24,7 @@ regional_cluster:
 
 provision_mcs:
   mc01:
+    cluster_version: "1.34"
     enable_bootstrap_node_group: true
     enable_bootstrap_recovery_node_group: true
     bootstrap_recovery_node_version: "1.34"
@@ -33,8 +35,9 @@ Omit the RC or MC opt-in to test one cluster first. MC settings can also be
 inherited from `management_cluster_defaults`; an explicit `false` or empty taint
 list in an MC entry overrides that default. Global defaults retain the original
 group and disable recovery. **This recovery branch's ephemeral configuration is
-already in the retirement phase:** both RC and MC enable recovery and disable
-the original group. Its earlier evacuation taints are retained in config.
+already targets the first control-plane upgrade:** both RC and MC target 1.35,
+retain recovery nodes at 1.34, and disable the original group. Its earlier
+evacuation taints are retained in config.
 Override those settings with the first-apply example above when reproducing the
 full transition on a new test environment. Integration and stage inherit the
 non-recovery global defaults.
@@ -127,19 +130,21 @@ moved, disable the original group in a separate config commit:
 
 ```yaml
 regional_cluster:
+  cluster_version: "1.34"
   enable_bootstrap_node_group: false
   enable_bootstrap_recovery_node_group: true
 
 provision_mcs:
   mc01:
+    cluster_version: "1.34"
     enable_bootstrap_node_group: false
     enable_bootstrap_recovery_node_group: true
 ```
 
-Render, commit, and apply via the selected environment's pipelines. For an
-existing test deployment using this branch's ephemeral defaults, these values
-are already set. Check any `.ephemeral-env/` or region-level overrides that may
-take precedence over them.
+Render, commit, and apply via the selected environment's pipelines. The original
+groups must be removed while the control planes remain at 1.34, before adopting
+this branch's current 1.35 target. Check any `.ephemeral-env/` or region-level
+overrides that may take precedence over the environment defaults.
 
 The expected plan destroys only the original
 `aws_eks_node_group.karpenter_bootstrap[0]` per selected cluster. Its launch
@@ -156,16 +161,50 @@ not establish a verified handover. Likewise, keep the control-plane target at
 1.34 until this deletion finishes. Verify the original group is actually gone
 before the later control-plane upgrade apply.
 
+## Subsequent apply: control planes to 1.35
+
+After confirming the original managed groups have been deleted, set the
+control-plane targets independently of the recovery-node targets:
+
+```yaml
+regional_cluster:
+  cluster_version: "1.35"
+  enable_bootstrap_node_group: false
+  enable_bootstrap_recovery_node_group: true
+  bootstrap_recovery_node_version: "1.34"
+
+provision_mcs:
+  mc01:
+    cluster_version: "1.35"
+    enable_bootstrap_node_group: false
+    enable_bootstrap_recovery_node_group: true
+    bootstrap_recovery_node_version: "1.34"
+```
+
+This branch's ephemeral defaults already select these targets for RC and MC.
+Global defaults and the integration/stage targets remain at 1.34. The expected
+plan updates the selected control planes in place and neither upgrades recovery
+nodes nor recreates the original groups. Render, commit and resync as above;
+keep stage's Git revision pin in mind when promoting changes to stage.
+
+Wait for **each** control-plane update to succeed and the cluster to be `ACTIVE`
+at 1.35. Verify node, addon, controller and hosted-control-plane health before
+advancing the recovery-node version in a separate commit/apply. This step does
+not change addon version pins; check their compatibility and update them
+deliberately where necessary.
+
 ## Following phases
 
 Later commits/applies must:
 
-1. Expose a per-cluster control-plane target through config and the pipeline;
-   both roots currently use the shared EKS module's 1.34 default. Keep stage's
-   revision pin in mind when promoting any recovery change.
-2. Advance the control plane to 1.35, then the recovery group to 1.35. Repeat for
-   1.36. Choose compatible addon versions at each step, retaining deliberate
-   pins such as the metrics-server regression workaround where required.
+1. After control-plane 1.35 is verified, set `bootstrap_recovery_node_version`
+   to `"1.35"` for the selected clusters, retaining `cluster_version: "1.35"`.
+   Wait for managed-group updates to complete and nodes to become ready.
+2. Only then advance `cluster_version` to `"1.36"`, keeping recovery nodes at
+   1.35 for that apply. Verify control-plane completion before advancing recovery
+   nodes to 1.36 in another apply. Choose compatible addon versions at each step,
+   retaining deliberate pins such as the metrics-server regression workaround
+   where required.
 3. At control-plane 1.36, restore `enable_bootstrap_node_group: true` and clear
    `bootstrap_node_group_taints: []`, keeping recovery enabled. This recreates
    the original RHEL group with the retained launch template and role. Validate

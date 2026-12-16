@@ -1660,6 +1660,7 @@ class TestMainIntegration:
             inputs = json.loads(next(deploy.glob(pattern)).read_text())
             assert inputs["enable_bootstrap_recovery_node_group"] is (target == name)
             assert inputs["enable_bootstrap_node_group"] is True
+            assert inputs["cluster_version"] == "1.34"
             assert inputs["bootstrap_recovery_node_version"] == "1.34"
             assert inputs["bootstrap_node_group_taints"] == []
             assert inputs["worker_node_ami_id"] == defaults["worker_node_ami"]["id"]
@@ -1674,6 +1675,7 @@ class TestMainIntegration:
         defaults = load_yaml(PROJECT_ROOT / "config" / "defaults.yaml")
         taints = [{"key": "seaplane.io/bootstrap-recovery", "value": "retiring", "effect": "NO_EXECUTE"}]
         defaults["management_cluster_defaults"].update({
+            "cluster_version": "1.35",
             "enable_bootstrap_node_group": False,
             "enable_bootstrap_recovery_node_group": True,
             "bootstrap_recovery_node_version": "1.35",
@@ -1686,6 +1688,7 @@ class TestMainIntegration:
                 "provision_mcs": {
                     "mc01": {},
                     "mc02": {
+                        "cluster_version": "1.34",
                         "enable_bootstrap_node_group": True,
                         "enable_bootstrap_recovery_node_group": False,
                         "bootstrap_recovery_node_version": "1.34",
@@ -1698,10 +1701,12 @@ class TestMainIntegration:
         overridden = json.loads(next(deploy.glob("pipeline-management-cluster-*mc02-inputs/terraform.json")).read_text())
         assert inherited["enable_bootstrap_recovery_node_group"] is True
         assert inherited["enable_bootstrap_node_group"] is False
+        assert inherited["cluster_version"] == "1.35"
         assert inherited["bootstrap_recovery_node_version"] == "1.35"
         assert inherited["bootstrap_node_group_taints"] == taints
         assert overridden["enable_bootstrap_recovery_node_group"] is False
         assert overridden["enable_bootstrap_node_group"] is True
+        assert overridden["cluster_version"] == "1.34"
         assert overridden["bootstrap_recovery_node_version"] == "1.34"
         assert overridden["bootstrap_node_group_taints"] == []
 
@@ -1729,6 +1734,37 @@ class TestMainIntegration:
             ("mc02", "pipeline-management-cluster-*mc02-inputs/terraform.json"),
         ):
             inputs = json.loads(next(deploy.glob(pattern)).read_text())
+            assert inputs["enable_bootstrap_node_group"] is (target != name)
+            assert inputs["enable_bootstrap_recovery_node_group"] is (target == name)
+            assert inputs["worker_node_ami_id"] == defaults["worker_node_ami"]["id"]
+
+    @pytest.mark.parametrize("target", ["rc", "mc01"])
+    def test_control_plane_upgrade_does_not_advance_other_clusters_or_recovery_nodes(self, tmp_path, target):
+        defaults = load_yaml(PROJECT_ROOT / "config" / "defaults.yaml")
+        region_config = {"provision_mcs": {"mc01": {}, "mc02": {}}}
+        upgrade = {
+            "cluster_version": "1.35",
+            "enable_bootstrap_node_group": False,
+            "enable_bootstrap_recovery_node_group": True,
+        }
+        if target == "rc":
+            region_config["regional_cluster"] = upgrade
+        else:
+            region_config["provision_mcs"][target] = upgrade
+        deploy = self._run_main(
+            tmp_path,
+            global_defaults=defaults,
+            environments={"staging": {"defaults": {}, "regions": {"us-east-1": region_config}}},
+        ) / "staging" / "us-east-1"
+
+        for name, pattern in (
+            ("rc", "pipeline-regional-cluster-inputs/terraform.json"),
+            ("mc01", "pipeline-management-cluster-*mc01-inputs/terraform.json"),
+            ("mc02", "pipeline-management-cluster-*mc02-inputs/terraform.json"),
+        ):
+            inputs = json.loads(next(deploy.glob(pattern)).read_text())
+            assert inputs["cluster_version"] == ("1.35" if target == name else "1.34")
+            assert inputs["bootstrap_recovery_node_version"] == "1.34"
             assert inputs["enable_bootstrap_node_group"] is (target != name)
             assert inputs["enable_bootstrap_recovery_node_group"] is (target == name)
             assert inputs["worker_node_ami_id"] == defaults["worker_node_ami"]["id"]

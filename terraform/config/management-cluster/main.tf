@@ -46,6 +46,8 @@ module "vpc" {
 module "management_cluster" {
   source = "../../modules/eks-cluster"
 
+  cluster_version = var.cluster_version
+
   # Required variables
   cluster_id                      = var.management_id
   vpc_id                          = module.vpc.vpc_id

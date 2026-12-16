@@ -61,6 +61,12 @@ variable "environment" {
   type        = string
 }
 
+variable "cluster_version" {
+  description = "EKS control-plane Kubernetes minor version. Advance separately from bootstrap recovery nodes."
+  type        = string
+  default     = "1.34"
+}
+
 variable "region" {
   description = "AWS Region for infrastructure deployment"
   type        = string

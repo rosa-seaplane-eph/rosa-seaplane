@@ -112,6 +112,9 @@ worker_node_ami:
 worker_node_root_volume_size: 50
 
 regional_cluster:
+  # @doc regional_cluster.cluster_version EKS control-plane Kubernetes minor version. Upgrade one minor at a time, separately from bootstrap_recovery_node_version.
+  # @used-by regional_cluster.cluster_version pipeline-regional-cluster-inputs/terraform.json.j2
+  cluster_version: "1.34"
   # @doc regional_cluster.enable_bootstrap_node_group Keep the original bootstrap managed node group. Disable only after validating recovery capacity; its IAM role and launch template are retained.
   # @used-by regional_cluster.enable_bootstrap_node_group pipeline-regional-cluster-inputs/terraform.json.j2
   enable_bootstrap_node_group: true
@@ -274,6 +277,9 @@ regional_cluster:
   zoa_lambda_access_concurrency: 10
 
 management_cluster_defaults:
+  # @doc management_cluster_defaults.cluster_version EKS control-plane Kubernetes minor version for MCs. Can be overridden per provision_mcs entry; independent of bootstrap_recovery_node_version.
+  # @used-by management_cluster_defaults.cluster_version pipeline-management-cluster-inputs/terraform.json.j2
+  cluster_version: "1.34"
   # @doc management_cluster_defaults.enable_bootstrap_node_group Keep the original bootstrap managed node group. Disable only after validating recovery capacity. Can be overridden per provision_mcs entry.
   # @used-by management_cluster_defaults.enable_bootstrap_node_group pipeline-management-cluster-inputs/terraform.json.j2
   enable_bootstrap_node_group: true
@@ -455,6 +461,9 @@ applications:
 #     # @doc mc.enable_bastion Per-MC bastion override. Defaults to management_cluster_defaults.enable_bastion.
 #     # @used-by mc.enable_bastion pipeline-management-cluster-inputs/terraform.json.j2
 #     enable_bastion: true
+#     # @doc mc.cluster_version Per-MC EKS control-plane Kubernetes version. Defaults to management_cluster_defaults.cluster_version.
+#     # @used-by mc.cluster_version pipeline-management-cluster-inputs/terraform.json.j2
+#     cluster_version: "1.34"
 #     # @doc mc.enable_bootstrap_node_group Per-MC switch for retaining the original bootstrap managed group. Defaults to management_cluster_defaults.enable_bootstrap_node_group.
 #     # @used-by mc.enable_bootstrap_node_group pipeline-management-cluster-inputs/terraform.json.j2
 #     enable_bootstrap_node_group: true

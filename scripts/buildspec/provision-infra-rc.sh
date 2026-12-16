@@ -25,7 +25,7 @@ require_nonempty_vars "RC core runtime" \
     TARGET_ACCOUNT_ID TARGET_REGION REGIONAL_ID REPOSITORY_URL PLATFORM_IMAGE
 validate_aws_account_id "TARGET_ACCOUNT_ID" "${TARGET_ACCOUNT_ID}"
 tf_require_nonempty_json_vars "${DEPLOY_CONFIG_FILE}" "RC core" \
-    regional_id environment deployment_name app_code service_phase cost_center
+    regional_id environment deployment_name app_code service_phase cost_center cluster_version
 tf_require_json_vars "${DEPLOY_CONFIG_FILE}" "RC" \
     zoa_lambda_image_tag zoa_runner_image_tag \
     zoa_lambda_source_image zoa_runner_source_image worker_node_ami_id eph_prefix \
@@ -64,7 +64,7 @@ tf_export_json_vars "${DEPLOY_CONFIG_FILE}" \
     account_access_environment_id \
     account_access_table_arn account_access_table_region \
     platform_api_namespace platform_api_service_account \
-    regional_id environment deployment_name app_code service_phase cost_center \
+    regional_id environment deployment_name app_code service_phase cost_center cluster_version \
     enable_bastion enable_cloudtrail enable_sso_api sso_environment enable_pagerduty pagerduty_escalation_policy_id \
     enable_rate_limit_redis seaplane_db_instance_class seaplane_db_deletion_protection \
     zoa_dynamodb_deletion_protection \

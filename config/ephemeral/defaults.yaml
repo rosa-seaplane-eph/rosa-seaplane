@@ -51,6 +51,7 @@ dns:
   shard0_account_id: "ssm:///infra/{{ aws_region }}/dns00/account_id"
 
 regional_cluster:
+  cluster_version: "1.35"
   authz_dynamodb_deletion_protection: false
   # Each ephemeral environment owns a table in separate Terraform state.
   account_access_environment_id: "ephemeral-{{ eph_prefix }}"
@@ -98,6 +99,7 @@ applications:
         enabled: true
 
 management_cluster_defaults:
+  cluster_version: "1.35"
   enable_bastion: true
   node_instance_families: ["m8i-flex", "m7i-flex"]
   # A few HCP slots keep ephemeral provisioning fast and quota-light.

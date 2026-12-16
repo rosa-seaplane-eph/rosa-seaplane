@@ -64,6 +64,7 @@
   "zoa_access_trusted_assumer_role_names": [],
   "zoa_access_trusted_assumer_role_name_suffixes": ["rosa-seaplane-zoa-operator-eph-dev", "rosa-hyperfleet-eph-dev-admin"],
   "worker_node_ami_id": "ami-021c3e6039b24a779",
+  "cluster_version": "1.35",
   "enable_bootstrap_recovery_node_group": true,
   "enable_bootstrap_node_group": false,
   "bootstrap_recovery_node_version": "1.34",

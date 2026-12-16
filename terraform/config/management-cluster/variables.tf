@@ -7,6 +7,12 @@ variable "region" {
   type        = string
 }
 
+variable "cluster_version" {
+  description = "EKS control-plane Kubernetes minor version. Advance separately from bootstrap recovery nodes."
+  type        = string
+  default     = "1.34"
+}
+
 variable "container_image" {
   description = "Platform container image URI (used by bastion and ECS bootstrap)"
   type        = string

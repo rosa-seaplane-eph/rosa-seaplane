@@ -117,6 +117,7 @@ run "control_plane_upgrade_does_not_advance_recovery_nodes" {
   command = plan
 
   variables {
+    enable_bootstrap_node_group          = false
     enable_bootstrap_recovery_node_group = true
     cluster_version                     = "1.35"
     bootstrap_recovery_node_version     = "1.34"
@@ -125,6 +126,10 @@ run "control_plane_upgrade_does_not_advance_recovery_nodes" {
   assert {
     condition     = aws_eks_cluster.main.version == "1.35" && aws_eks_node_group.bootstrap_recovery[0].version == "1.34"
     error_message = "Control-plane and recovery node upgrades must remain separate operations."
+  }
+  assert {
+    condition     = length(aws_eks_node_group.karpenter_bootstrap) == 0 && aws_launch_template.karpenter_bootstrap.image_id == var.worker_node_ami_id
+    error_message = "The first control-plane upgrade must not recreate the retired group or change the retained RHEL image."
   }
 }
 

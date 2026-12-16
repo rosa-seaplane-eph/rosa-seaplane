@@ -65,6 +65,7 @@
   "zoa_access_trusted_assumer_role_names": {% if ci %}["rosa-seaplane-ci"]{% else %}{{ zoa_access_trusted_assumer_role_names | tojson }}{% endif %},
   "zoa_access_trusted_assumer_role_name_suffixes": {% if ci %}["rosa-seaplane-zoa-operator-eph-ci"]{% else %}{{ zoa_access_trusted_assumer_role_name_suffixes | tojson }}{% endif %},{# ZOA Access invoker trust. eph-dev and eph-ci share config/ephemeral but have different central identities, so the ci branch substitutes the eph-ci values. names = the CI/e2e caller (ci: the central rosa-seaplane-ci role Prow assumes; non-ci: none). suffixes = SAML roles prefixed with the central account ID at apply: the per-pool ZOA operator role (human break-glass) and, for eph-dev, the control-admin role local/e2e runs as. Each principal must exist in that pool's central account at apply time. #}
   "worker_node_ami_id": {% if worker_node_ami %}{{ worker_node_ami.id | tojson }}{% else %}""{% endif %},
+  "cluster_version": {{ regional_cluster.cluster_version | default('1.34') | tojson }},
   "enable_bootstrap_recovery_node_group": {{ regional_cluster.enable_bootstrap_recovery_node_group | default(false) | tojson }},
   "enable_bootstrap_node_group": {{ regional_cluster.enable_bootstrap_node_group | default(true) | tojson }},
   "bootstrap_recovery_node_version": {{ regional_cluster.bootstrap_recovery_node_version | default('1.34') | tojson }},

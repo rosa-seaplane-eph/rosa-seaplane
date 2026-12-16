@@ -28,7 +28,7 @@ require_nonempty_vars "MC core runtime" \
 validate_aws_account_id "TARGET_ACCOUNT_ID" "${TARGET_ACCOUNT_ID}"
 validate_aws_account_id "REGIONAL_AWS_ACCOUNT_ID" "${REGIONAL_AWS_ACCOUNT_ID}"
 tf_require_nonempty_json_vars "${DEPLOY_CONFIG_FILE}" "MC core" \
-    management_id app_code service_phase cost_center zoa_deployment_name \
+    management_id app_code service_phase cost_center zoa_deployment_name cluster_version \
     zoa_boundary_image_tag zoa_boundary_source_image hcp_slot_count
 tf_require_json_vars "${DEPLOY_CONFIG_FILE}" "MC" \
     zoa_lambda_image_tag zoa_runner_image_tag zoa_runner_source_image \
@@ -49,7 +49,7 @@ fi
 
 # Terraform configuration values come from the rendered deployment JSON.
 tf_export_json_vars "${DEPLOY_CONFIG_FILE}" \
-    app_code service_phase cost_center management_id enable_bastion \
+    app_code service_phase cost_center management_id enable_bastion cluster_version \
     enable_ecr_creds_sync \
     zoa_lambda_image_tag zoa_runner_image_tag zoa_runner_source_image \
     zoa_boundary_session_idle_timeout_seconds zoa_boundary_session_stale_creating_seconds \

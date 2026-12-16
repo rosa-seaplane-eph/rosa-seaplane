@@ -290,6 +290,8 @@ module "vpc" {
 module "regional_cluster" {
   source = "../../modules/eks-cluster"
 
+  cluster_version = var.cluster_version
+
   # Required variables
   cluster_id                      = var.regional_id
   vpc_id                          = module.vpc.vpc_id
