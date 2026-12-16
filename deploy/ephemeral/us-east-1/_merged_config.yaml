@@ -111,7 +111,7 @@ worker_node_root_volume_size: 50
 regional_cluster:
   # @doc regional_cluster.cluster_version EKS control-plane Kubernetes minor version. Upgrade one minor at a time, separately from bootstrap_recovery_node_version.
   # @used-by regional_cluster.cluster_version pipeline-regional-cluster-inputs/terraform.json.j2
-  cluster_version: "1.36"
+  cluster_version: "1.37"
   # @doc regional_cluster.enable_bootstrap_node_group Keep the original bootstrap managed node group. Disable only after validating recovery capacity; its IAM role and launch template are retained.
   # @used-by regional_cluster.enable_bootstrap_node_group pipeline-regional-cluster-inputs/terraform.json.j2
   enable_bootstrap_node_group: true
@@ -276,7 +276,7 @@ regional_cluster:
 management_cluster_defaults:
   # @doc management_cluster_defaults.cluster_version EKS control-plane Kubernetes minor version for MCs. Can be overridden per provision_mcs entry; independent of bootstrap_recovery_node_version.
   # @used-by management_cluster_defaults.cluster_version pipeline-management-cluster-inputs/terraform.json.j2
-  cluster_version: "1.36"
+  cluster_version: "1.37"
   # @doc management_cluster_defaults.enable_bootstrap_node_group Keep the original bootstrap managed node group. Disable only after validating recovery capacity. Can be overridden per provision_mcs entry.
   # @used-by management_cluster_defaults.enable_bootstrap_node_group pipeline-management-cluster-inputs/terraform.json.j2
   enable_bootstrap_node_group: true

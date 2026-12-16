@@ -22,7 +22,7 @@
   "zoa_lambda_worker_concurrency": -1,
   "zoa_deployment_name": "us-east-1",
   "worker_node_ami_id": "ami-021c3e6039b24a779",
-  "cluster_version": "1.36",
+  "cluster_version": "1.37",
   "enable_bootstrap_recovery_node_group": false,
   "enable_bootstrap_node_group": true,
   "bootstrap_recovery_node_version": "1.34",

@@ -35,10 +35,11 @@ Omit the RC or MC opt-in to test one cluster first. MC settings can also be
 inherited from `management_cluster_defaults`; an explicit `false` or empty taint
 list in an MC entry overrides that default. Global defaults retain the original
 group and disable recovery. **This recovery branch's ephemeral configuration is
-already targets cleanup:** both RC and MC target control-plane 1.36, keep the
-restored RHEL group enabled without evacuation taints, and disable recovery.
-Apply cleanup only after the restored group is `ACTIVE`, its nodes are ready,
-and it has sufficient capacity for the workloads.
+already targets a post-recovery upgrade:** both RC and MC target control-plane
+1.37, keep the restored RHEL 1.36 group enabled without evacuation taints, and
+disable recovery. This normal upgrade requires the current control planes and
+all attached managed groups to have reached 1.36, and EKS 1.37 to be available
+in the target region. The RHEL AMI is not changed by this control-plane step.
 Override those settings with the first-apply example above when reproducing the
 full transition on a new test environment. Integration and stage inherit the
 non-recovery global defaults.
@@ -183,7 +184,7 @@ provision_mcs:
 ```
 
 These are the earlier control-plane-only phase settings, not this branch's
-current cleanup settings. Global defaults and the integration/stage targets
+current post-recovery settings. Global defaults and the integration/stage targets
 remain at 1.34. The expected
 plan updates the selected control planes in place and neither upgrades recovery
 nodes nor recreates the original groups. Render, commit and resync as above;
@@ -197,9 +198,10 @@ deliberately where necessary.
 
 ## Following phases
 
-The sequence below describes staged recovery. The current test branch targets
-the final cleanup step after restoration; the inactive recovery-node version
-setting remains at 1.34 and does not create any nodes while recovery is disabled.
+The sequence below describes staged recovery through cleanup. The current test
+branch targets the subsequent normal control-plane upgrade to 1.37; the inactive
+recovery-node version setting remains at 1.34 and does not create any nodes
+while recovery is disabled.
 
 Later commits/applies must:
 
