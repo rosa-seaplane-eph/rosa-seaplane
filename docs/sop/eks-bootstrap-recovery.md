@@ -35,9 +35,10 @@ Omit the RC or MC opt-in to test one cluster first. MC settings can also be
 inherited from `management_cluster_defaults`; an explicit `false` or empty taint
 list in an MC entry overrides that default. Global defaults retain the original
 group and disable recovery. **This recovery branch's ephemeral configuration is
-already targets the first control-plane upgrade:** both RC and MC target 1.35,
-retain recovery nodes at 1.34, and disable the original group. Its earlier
-evacuation taints are retained in config.
+already targets restoration:** both RC and MC target control-plane 1.36, retain
+recovery nodes at 1.34, and re-enable the original RHEL group with its evacuation
+taints cleared. Keep recovery capacity until the restored nodes and workloads
+are verified healthy.
 Override those settings with the first-apply example above when reproducing the
 full transition on a new test environment. Integration and stage inherit the
 non-recovery global defaults.
@@ -181,8 +182,9 @@ provision_mcs:
     bootstrap_recovery_node_version: "1.34"
 ```
 
-This branch's ephemeral defaults already select these targets for RC and MC.
-Global defaults and the integration/stage targets remain at 1.34. The expected
+These are the earlier control-plane-only phase settings, not this branch's
+current restoration settings. Global defaults and the integration/stage targets
+remain at 1.34. The expected
 plan updates the selected control planes in place and neither upgrades recovery
 nodes nor recreates the original groups. Render, commit and resync as above;
 keep stage's Git revision pin in mind when promoting changes to stage.
@@ -194,6 +196,10 @@ not change addon version pins; check their compatibility and update them
 deliberately where necessary.
 
 ## Following phases
+
+The sequence below describes staged recovery. The current test branch has
+reached the restoration step with recovery nodes still at 1.34; this restoration
+commit does not advance or remove those recovery groups.
 
 Later commits/applies must:
 

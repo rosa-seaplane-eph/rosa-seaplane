@@ -66,9 +66,9 @@
   "worker_node_ami_id": "ami-021c3e6039b24a779",
   "cluster_version": "1.36",
   "enable_bootstrap_recovery_node_group": true,
-  "enable_bootstrap_node_group": false,
+  "enable_bootstrap_node_group": true,
   "bootstrap_recovery_node_version": "1.34",
-  "bootstrap_node_group_taints": [{"effect": "NO_EXECUTE", "key": "seaplane.io/bootstrap-recovery", "value": "retiring"}],
+  "bootstrap_node_group_taints": [],
   "worker_node_root_volume_size": 50,
   "management_clusters_info": [{"account_id": "ssm:///infra/us-east-1/mc01/account_id", "id": "mc01"}]
 }
