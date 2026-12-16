@@ -112,6 +112,15 @@ worker_node_ami:
 worker_node_root_volume_size: 50
 
 regional_cluster:
+  # @doc regional_cluster.enable_bootstrap_recovery_node_group Add a separate AL2023 managed node group for bootstrap recovery. Original bootstrap and Karpenter AMIs are retained.
+  # @used-by regional_cluster.enable_bootstrap_recovery_node_group pipeline-regional-cluster-inputs/terraform.json.j2
+  enable_bootstrap_recovery_node_group: false
+  # @doc regional_cluster.bootstrap_recovery_node_version Kubernetes minor version of the temporary bootstrap group; advance separately from the control plane.
+  # @used-by regional_cluster.bootstrap_recovery_node_version pipeline-regional-cluster-inputs/terraform.json.j2
+  bootstrap_recovery_node_version: "1.34"
+  # @doc regional_cluster.bootstrap_node_group_taints Taints on the original bootstrap managed group. NO_EXECUTE bypasses PDBs; set only after verifying temporary capacity in a separate apply.
+  # @used-by regional_cluster.bootstrap_node_group_taints pipeline-regional-cluster-inputs/terraform.json.j2
+  bootstrap_node_group_taints: []
   # @doc regional_cluster.authz_tables Same-account regional authz table names, <deployment_name>-authz-*, created by RC terraform. Null creates no tables and omits the authz-table policy from the Platform API role; Helm rejects it.
   # @used-by regional_cluster.authz_tables _context
   # @used-by regional_cluster.authz_tables pipeline-regional-cluster-inputs/terraform.json.j2
@@ -262,6 +271,15 @@ regional_cluster:
   zoa_lambda_access_concurrency: 10
 
 management_cluster_defaults:
+  # @doc management_cluster_defaults.enable_bootstrap_recovery_node_group Add a separate AL2023 managed node group for bootstrap recovery. Can be overridden per provision_mcs entry.
+  # @used-by management_cluster_defaults.enable_bootstrap_recovery_node_group pipeline-management-cluster-inputs/terraform.json.j2
+  enable_bootstrap_recovery_node_group: false
+  # @doc management_cluster_defaults.bootstrap_recovery_node_version Kubernetes minor version of the temporary bootstrap group; can be overridden per provision_mcs entry.
+  # @used-by management_cluster_defaults.bootstrap_recovery_node_version pipeline-management-cluster-inputs/terraform.json.j2
+  bootstrap_recovery_node_version: "1.34"
+  # @doc management_cluster_defaults.bootstrap_node_group_taints Taints on the original bootstrap managed group. NO_EXECUTE bypasses PDBs; set only after verifying temporary capacity. Can be overridden per provision_mcs entry.
+  # @used-by management_cluster_defaults.bootstrap_node_group_taints pipeline-management-cluster-inputs/terraform.json.j2
+  bootstrap_node_group_taints: []
   # @doc management_cluster_defaults.enable_bastion Default enable bastion for management clusters.
   # @used-by management_cluster_defaults.enable_bastion _context
   # @used-by management_cluster_defaults.enable_bastion pipeline-management-cluster-inputs/terraform.json.j2
@@ -431,6 +449,15 @@ applications:
 #     # @doc mc.enable_bastion Per-MC bastion override. Defaults to management_cluster_defaults.enable_bastion.
 #     # @used-by mc.enable_bastion pipeline-management-cluster-inputs/terraform.json.j2
 #     enable_bastion: true
+#     # @doc mc.enable_bootstrap_recovery_node_group Per-MC opt-in for temporary AL2023 bootstrap capacity. Defaults to management_cluster_defaults.enable_bootstrap_recovery_node_group.
+#     # @used-by mc.enable_bootstrap_recovery_node_group pipeline-management-cluster-inputs/terraform.json.j2
+#     enable_bootstrap_recovery_node_group: false
+#     # @doc mc.bootstrap_recovery_node_version Per-MC temporary bootstrap Kubernetes version. Defaults to management_cluster_defaults.bootstrap_recovery_node_version.
+#     # @used-by mc.bootstrap_recovery_node_version pipeline-management-cluster-inputs/terraform.json.j2
+#     bootstrap_recovery_node_version: "1.34"
+#     # @doc mc.bootstrap_node_group_taints Per-MC original bootstrap taints. Defaults to management_cluster_defaults.bootstrap_node_group_taints; an explicit empty list clears inherited taints.
+#     # @used-by mc.bootstrap_node_group_taints pipeline-management-cluster-inputs/terraform.json.j2
+#     bootstrap_node_group_taints: []
 #     # @doc mc.node_instance_families Per-MC instance families. Defaults to management_cluster_defaults.node_instance_families.
 #     # @used-by mc.node_instance_families _context
 #     node_instance_families: ["m7i"]

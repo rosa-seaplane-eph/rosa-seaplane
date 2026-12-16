@@ -1637,6 +1637,69 @@ class TestMainIntegration:
         assert data["sso_environment"] == "production"
         assert data["_generated"].startswith("DO NOT EDIT")
 
+    @pytest.mark.parametrize("target", [None, "rc", "mc01"])
+    def test_bootstrap_recovery_is_opt_in_without_changing_worker_images(self, tmp_path, target):
+        defaults = load_yaml(PROJECT_ROOT / "config" / "defaults.yaml")
+        region_config = {"provision_mcs": {"mc01": {}, "mc02": {}}}
+        if target == "rc":
+            region_config["regional_cluster"] = {"enable_bootstrap_recovery_node_group": True}
+        elif target == "mc01":
+            region_config["provision_mcs"]["mc01"]["enable_bootstrap_recovery_node_group"] = True
+
+        deploy = self._run_main(
+            tmp_path,
+            global_defaults=defaults,
+            environments={"staging": {"defaults": {}, "regions": {"us-east-1": region_config}}},
+        ) / "staging" / "us-east-1"
+
+        for name, pattern in (
+            ("rc", "pipeline-regional-cluster-inputs/terraform.json"),
+            ("mc01", "pipeline-management-cluster-*mc01-inputs/terraform.json"),
+            ("mc02", "pipeline-management-cluster-*mc02-inputs/terraform.json"),
+        ):
+            inputs = json.loads(next(deploy.glob(pattern)).read_text())
+            assert inputs["enable_bootstrap_recovery_node_group"] is (target == name)
+            assert inputs["bootstrap_recovery_node_version"] == "1.34"
+            assert inputs["bootstrap_node_group_taints"] == []
+            assert inputs["worker_node_ami_id"] == defaults["worker_node_ami"]["id"]
+
+        for cluster_type in ("regional-cluster", "management-cluster"):
+            values = load_yaml(deploy / f"argocd-values-{cluster_type}.yaml")
+            assert values["eksNodePool"]["ami"] == defaults["worker_node_ami"]
+            if cluster_type == "management-cluster":
+                assert values["hcpSlots"]["ami"] == defaults["worker_node_ami"]
+
+    def test_bootstrap_recovery_mc_overrides_preserve_false_and_empty_taints(self, tmp_path):
+        defaults = load_yaml(PROJECT_ROOT / "config" / "defaults.yaml")
+        taints = [{"key": "seaplane.io/bootstrap-recovery", "value": "retiring", "effect": "NO_EXECUTE"}]
+        defaults["management_cluster_defaults"].update({
+            "enable_bootstrap_recovery_node_group": True,
+            "bootstrap_recovery_node_version": "1.35",
+            "bootstrap_node_group_taints": taints,
+        })
+        deploy = self._run_main(
+            tmp_path,
+            global_defaults=defaults,
+            environments={"staging": {"defaults": {}, "regions": {"us-east-1": {
+                "provision_mcs": {
+                    "mc01": {},
+                    "mc02": {
+                        "enable_bootstrap_recovery_node_group": False,
+                        "bootstrap_recovery_node_version": "1.34",
+                        "bootstrap_node_group_taints": [],
+                    },
+                },
+            }}}},
+        ) / "staging" / "us-east-1"
+        inherited = json.loads(next(deploy.glob("pipeline-management-cluster-*mc01-inputs/terraform.json")).read_text())
+        overridden = json.loads(next(deploy.glob("pipeline-management-cluster-*mc02-inputs/terraform.json")).read_text())
+        assert inherited["enable_bootstrap_recovery_node_group"] is True
+        assert inherited["bootstrap_recovery_node_version"] == "1.35"
+        assert inherited["bootstrap_node_group_taints"] == taints
+        assert overridden["enable_bootstrap_recovery_node_group"] is False
+        assert overridden["bootstrap_recovery_node_version"] == "1.34"
+        assert overridden["bootstrap_node_group_taints"] == []
+
     def test_pipeline_regional_cluster_inputs_can_enable_sso_api(self, tmp_path):
         deploy_dir = self._run_main(
             tmp_path,

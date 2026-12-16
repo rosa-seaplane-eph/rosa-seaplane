@@ -57,6 +57,10 @@ module "management_cluster" {
   worker_node_ami_id           = var.worker_node_ami_id
   worker_node_root_volume_size = var.worker_node_root_volume_size
 
+  enable_bootstrap_recovery_node_group = var.enable_bootstrap_recovery_node_group
+  bootstrap_recovery_node_version     = var.bootstrap_recovery_node_version
+  bootstrap_node_group_taints          = var.bootstrap_node_group_taints
+
   hcp_slot_subnet_arns = module.vpc.hcp_slot_subnet_arns
 }
 

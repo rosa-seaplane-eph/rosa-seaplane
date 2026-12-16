@@ -684,6 +684,28 @@ variable "worker_node_root_volume_size" {
   default     = 50
 }
 
+variable "enable_bootstrap_recovery_node_group" {
+  description = "Add temporary AL2023 bootstrap capacity alongside the original managed node group."
+  type        = bool
+  default     = false
+}
+
+variable "bootstrap_recovery_node_version" {
+  description = "Kubernetes minor version of the temporary bootstrap node group."
+  type        = string
+  default     = "1.34"
+}
+
+variable "bootstrap_node_group_taints" {
+  description = "Recovery taints for the original bootstrap group; NO_EXECUTE bypasses PDBs."
+  type = list(object({
+    key    = string
+    value  = optional(string, "")
+    effect = string
+  }))
+  default = []
+}
+
 # =============================================================================
 # OU Path (Backward-Compatible Read)
 # =============================================================================

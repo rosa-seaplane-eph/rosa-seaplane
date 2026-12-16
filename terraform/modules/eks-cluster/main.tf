@@ -325,6 +325,22 @@ resource "aws_eks_node_group" "karpenter_bootstrap" {
     max_size     = 2
   }
 
+  dynamic "taint" {
+    for_each = var.bootstrap_node_group_taints
+    content {
+      key    = taint.value.key
+      value  = taint.value.value
+      effect = taint.value.effect
+    }
+  }
+
+  lifecycle {
+    precondition {
+      condition     = length(var.bootstrap_node_group_taints) == 0 || var.enable_bootstrap_recovery_node_group
+      error_message = "Bootstrap recovery taints require the temporary node group. Create and verify that group in a separate apply before adding taints."
+    }
+  }
+
   tags = merge(local.common_tags, {
     "karpenter.sh/discovery" = aws_eks_cluster.main.name
   })

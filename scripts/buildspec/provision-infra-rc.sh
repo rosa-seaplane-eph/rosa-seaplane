@@ -32,6 +32,7 @@ tf_require_json_vars "${DEPLOY_CONFIG_FILE}" "RC" \
     enable_rate_limit_redis seaplane_db_instance_class \
     seaplane_db_skip_final_snapshot seaplane_db_performance_insights_enabled \
     seaplane_db_monitoring_interval worker_node_root_volume_size \
+    enable_bootstrap_recovery_node_group bootstrap_recovery_node_version bootstrap_node_group_taints \
     zoa_boundary_session_idle_timeout_seconds zoa_boundary_session_stale_creating_seconds \
     zoa_boundary_session_max_duration_hours \
     zoa_lambda_api_concurrency zoa_lambda_worker_concurrency zoa_lambda_access_concurrency \
@@ -80,6 +81,8 @@ tf_export_json_vars "${DEPLOY_CONFIG_FILE}" \
     zoa_lambda_worker_concurrency zoa_lambda_access_concurrency \
     zoa_access_trusted_assumer_role_names zoa_access_trusted_assumer_role_name_suffixes \
     worker_node_ami_id worker_node_root_volume_size authz_tables authz_dynamodb_deletion_protection
+tf_export_json_vars "${DEPLOY_CONFIG_FILE}" \
+    enable_bootstrap_recovery_node_group bootstrap_recovery_node_version bootstrap_node_group_taints
 _zoa_boundary_image_tag=$(jq -r '.zoa_boundary_image_tag // ""' "$DEPLOY_CONFIG_FILE")
 _zoa_boundary_source_image=$(jq -r '.zoa_boundary_source_image // ""' "$DEPLOY_CONFIG_FILE")
 export TF_VAR_zoa_boundary_image="${_zoa_boundary_source_image}:${_zoa_boundary_image_tag}"

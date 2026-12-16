@@ -100,6 +100,20 @@ module "regional_cluster" {
 | `bootstrap_repository_url`    | Git repository URL for ArgoCD configuration                                     | `string`       | `"https://github.com/openshift-online/rosa-seaplane"` | no       |
 | `bootstrap_repository_branch` | Git branch to track                                                             | `string`       | `"main"`                                              | no       |
 
+### Bootstrap recovery inputs
+
+| Name                                   | Description                                                                                    | Default  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- | -------- |
+| `enable_bootstrap_recovery_node_group` | Add a separate two-node EKS-managed AL2023 bootstrap group                                     | `false`  |
+| `bootstrap_recovery_node_version`      | Explicit Kubernetes minor version for the recovery group                                       | `"1.34"` |
+| `bootstrap_node_group_taints`          | List of `{key, value, effect}` taints on the original group; recovery capacity must be enabled | `[]`     |
+
+Use separate applies to add and verify capacity before setting eviction taints.
+`NO_EXECUTE` bypasses PodDisruptionBudgets; `NO_SCHEDULE` does not evict existing
+pods. See the [bootstrap recovery procedure](../../../docs/sop/eks-bootstrap-recovery.md)
+for configuration, migration phases, and validation. The first phase retains
+the original managed group, its resource address, and all RHEL AMI pins.
+
 ## Outputs
 
 | Name                                   | Description                                        |

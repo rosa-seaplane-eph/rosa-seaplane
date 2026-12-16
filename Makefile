@@ -115,9 +115,11 @@ terraform-init:
 # Note: fmt runs on all dirs (modules + configs), but validate only runs on
 # root configs because child modules with provider configuration_aliases
 # cannot be validated in isolation.
-terraform-test: terraform-init ## Run installer-role PoC plans with mocked AWS providers
+terraform-test: terraform-init ## Run Terraform plans with mocked providers
 	@terraform -chdir=terraform/config/account-access-dynamodb-provisioning test
 	@terraform -chdir=terraform/config/regional-cluster test
+	@terraform -chdir=terraform/modules/eks-cluster init -backend=false
+	@terraform -chdir=terraform/modules/eks-cluster test
 
 terraform-validate: terraform-init terraform-test ## Check formatting, mock plans, and validate all Terraform configs
 	@echo "🔍 Checking Terraform formatting..."

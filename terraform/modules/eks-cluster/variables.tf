@@ -74,6 +74,41 @@ variable "worker_node_root_volume_size" {
   default     = 50
 }
 
+variable "enable_bootstrap_recovery_node_group" {
+  description = "Add a separate EKS-optimized AL2023 managed node group for bootstrap recovery. Does not change the original group or Karpenter AMIs."
+  type        = bool
+  default     = false
+}
+
+variable "bootstrap_recovery_node_version" {
+  description = "Kubernetes version of the temporary bootstrap group. Advance separately after each successful control-plane upgrade."
+  type        = string
+  default     = "1.34"
+
+  validation {
+    condition     = can(regex("^1\\.[0-9]+$", var.bootstrap_recovery_node_version))
+    error_message = "bootstrap_recovery_node_version must be a Kubernetes minor version such as 1.34."
+  }
+}
+
+variable "bootstrap_node_group_taints" {
+  description = "Terraform-managed taints on the original bootstrap group during recovery. NO_EXECUTE evicts non-tolerating pods without honoring PDBs; apply only after verifying recovery capacity."
+  type = list(object({
+    key    = string
+    value  = optional(string, "")
+    effect = string
+  }))
+  default = []
+
+  validation {
+    condition = alltrue([
+      for taint in var.bootstrap_node_group_taints :
+      contains(["NO_SCHEDULE", "NO_EXECUTE", "PREFER_NO_SCHEDULE"], taint.effect)
+    ])
+    error_message = "Bootstrap taint effects must be NO_SCHEDULE, NO_EXECUTE or PREFER_NO_SCHEDULE."
+  }
+}
+
 
 # =============================================================================
 # Hosted control plane (HCP) slots (management clusters only)
