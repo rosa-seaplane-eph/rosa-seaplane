@@ -117,7 +117,10 @@ regional_cluster:
   bootstrap_recovery_node_version: "1.34"
   # @doc regional_cluster.bootstrap_node_group_taints Taints on the original bootstrap managed group. NO_EXECUTE bypasses PDBs; set only after verifying temporary capacity in a separate apply.
   # @used-by regional_cluster.bootstrap_node_group_taints pipeline-regional-cluster-inputs/terraform.json.j2
-  bootstrap_node_group_taints: ["no-pods-please"]
+  bootstrap_node_group_taints:
+  - key: seaplane.io/bootstrap-recovery
+    value: retiring
+    effect: NO_EXECUTE
   # @doc regional_cluster.authz_tables Same-account regional authz table names, <deployment_name>-authz-*, created by RC terraform. Null creates no tables and omits the authz-table policy from the Platform API role; Helm rejects it.
   # @used-by regional_cluster.authz_tables _context
   # @used-by regional_cluster.authz_tables pipeline-regional-cluster-inputs/terraform.json.j2
@@ -276,7 +279,10 @@ management_cluster_defaults:
   bootstrap_recovery_node_version: "1.34"
   # @doc management_cluster_defaults.bootstrap_node_group_taints Taints on the original bootstrap managed group. NO_EXECUTE bypasses PDBs; set only after verifying temporary capacity. Can be overridden per provision_mcs entry.
   # @used-by management_cluster_defaults.bootstrap_node_group_taints pipeline-management-cluster-inputs/terraform.json.j2
-  bootstrap_node_group_taints: ["no-pods-please"]
+  bootstrap_node_group_taints:
+  - key: seaplane.io/bootstrap-recovery
+    value: retiring
+    effect: NO_EXECUTE
   # @doc management_cluster_defaults.enable_bastion Default enable bastion for management clusters.
   # @used-by management_cluster_defaults.enable_bastion _context
   # @used-by management_cluster_defaults.enable_bastion pipeline-management-cluster-inputs/terraform.json.j2
