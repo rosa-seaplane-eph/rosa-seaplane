@@ -35,10 +35,10 @@ Omit the RC or MC opt-in to test one cluster first. MC settings can also be
 inherited from `management_cluster_defaults`; an explicit `false` or empty taint
 list in an MC entry overrides that default. Global defaults retain the original
 group and disable recovery. **This recovery branch's ephemeral configuration is
-already targets restoration:** both RC and MC target control-plane 1.36, retain
-recovery nodes at 1.34, and re-enable the original RHEL group with its evacuation
-taints cleared. Keep recovery capacity until the restored nodes and workloads
-are verified healthy.
+already targets cleanup:** both RC and MC target control-plane 1.36, keep the
+restored RHEL group enabled without evacuation taints, and disable recovery.
+Apply cleanup only after the restored group is `ACTIVE`, its nodes are ready,
+and it has sufficient capacity for the workloads.
 Override those settings with the first-apply example above when reproducing the
 full transition on a new test environment. Integration and stage inherit the
 non-recovery global defaults.
@@ -183,7 +183,7 @@ provision_mcs:
 ```
 
 These are the earlier control-plane-only phase settings, not this branch's
-current restoration settings. Global defaults and the integration/stage targets
+current cleanup settings. Global defaults and the integration/stage targets
 remain at 1.34. The expected
 plan updates the selected control planes in place and neither upgrades recovery
 nodes nor recreates the original groups. Render, commit and resync as above;
@@ -197,9 +197,9 @@ deliberately where necessary.
 
 ## Following phases
 
-The sequence below describes staged recovery. The current test branch has
-reached the restoration step with recovery nodes still at 1.34; this restoration
-commit does not advance or remove those recovery groups.
+The sequence below describes staged recovery. The current test branch targets
+the final cleanup step after restoration; the inactive recovery-node version
+setting remains at 1.34 and does not create any nodes while recovery is disabled.
 
 Later commits/applies must:
 
@@ -216,8 +216,14 @@ Later commits/applies must:
    the original RHEL group with the retained launch template and role. Validate
    its capacity before moving workloads back; retained `NO_EXECUTE` taints would
    otherwise evict pods from the restored nodes.
-4. Implement evacuation of the temporary group, then set its enable flag to
-   `false`. The original group must be restored and healthy before removal.
+4. Once the original group is restored and healthy, set
+   `enable_bootstrap_recovery_node_group: false`, keeping
+   `enable_bootstrap_node_group: true` and `bootstrap_node_group_taints: []`.
+   Terraform removes the temporary group and its dedicated launch template,
+   retaining the original group and shared node-role access. EKS attempts to
+   drain nodes during managed-group deletion, but that drain is bounded and
+   can end in forced termination. If strict PDB-respecting evacuation is
+   required, complete an explicit eviction-based drain before this apply.
 
 Use separate commits/applies and observed readiness between phases. Taints
 manage scheduling; they do not change kubelet versions or bypass EKS's
