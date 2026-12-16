@@ -82,7 +82,8 @@ regional_cluster:
   # PR-built Lambda, Runner, and Boundary images by deep-merging into config/defaults.yaml
   # during provision (--provision-override-file). Tags in this file would pin Konflux builds
   # and prevent testing rosa-seaplane-zoa PR images in CI.
-
+  enable_bootstrap_recovery_node_group: true
+  bootstrap_recovery_node_version: "1.34"
 applications:
   regional-cluster:
     seaplane-operator:
@@ -99,3 +100,5 @@ management_cluster_defaults:
   # Enable the ecr-creds-sync DaemonSet on MCs to keep the ECR authorization
   # token refreshed for zero-egress dataplane image pulls.
   enable_ecr_creds_sync: true
+  enable_bootstrap_recovery_node_group: true
+  bootstrap_recovery_node_version: "1.34"
