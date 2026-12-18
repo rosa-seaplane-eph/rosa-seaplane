@@ -7,8 +7,8 @@
   "pinned_revision": "66ab50aa8e5b279a6c7e031a8301f9c1c74c04b9",
   "account_id": "ssm:///infra/us-east-1/mc01/account_id",
   "region": "us-east-1",
-  "alias": "mc01",
-  "management_id": "mc01",
+  "alias": "eph-77fa0d-mc01",
+  "management_id": "eph-77fa0d-mc01",
   "regional_aws_account_id": "ssm:///infra/us-east-1/rc/account_id",
   "image_registry_account_id": "ssm:///infra/image-registry/account_id",
   "zoa_lambda_image_tag": "6454c97a455857df2b3ffc2d31b0f1663927fb68",
@@ -24,5 +24,6 @@
   "worker_node_ami_id": "ami-021c3e6039b24a779",
   "worker_node_root_volume_size": 50,
   "hcp_slot_count": 60,
+  "eph_prefix": "eph-77fa0d",
   "enable_bastion": true
 }
