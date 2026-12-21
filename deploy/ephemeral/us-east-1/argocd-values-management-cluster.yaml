@@ -36,7 +36,7 @@ hypershift:
     name: hypershift-mc-us-east-1
     region: us-east-1
   externalDns:
-    domain: us-east-1.eph-dev0.rosa.devshift.org
+    domain: us-east-1-eph-0b111d.eph-ci0.rosa.devshift.org
 ecr-creds-sync:
   enabled: true
 global:
