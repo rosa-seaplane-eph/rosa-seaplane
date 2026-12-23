@@ -41,8 +41,8 @@
   "sre_thanos_oidc_client_id": "rosa-seaplane-thanos-sre-int0-us-east-1",
   "environment_domain": "int0.rosa.devshift.org",
   "dns_shard0_account_id": "ssm:///infra/us-east-1/dns00/account_id",
-  "regional_id": "regional",
-  "eph_prefix": "",
+  "regional_id": "eph-854b62-regional",
+  "eph_prefix": "eph-854b62",
   "seaplane_db_instance_class": "db.r6g.large",
   "seaplane_db_deletion_protection": false,
   "zoa_dynamodb_deletion_protection": false,
@@ -66,5 +66,5 @@
   "worker_node_ami_id": "ami-021c3e6039b24a779",
   "worker_node_root_volume_size": 50,
   "eks_addon_versions": {},
-  "management_clusters_info": [{"account_id": "ssm:///infra/us-east-1/mc01/account_id", "id": "mc01"}]
+  "management_clusters_info": [{"account_id": "ssm:///infra/us-east-1/mc01/account_id", "id": "eph-854b62-mc01"}]
 }
