@@ -8,11 +8,11 @@
   "account_id": "ssm:///infra/us-east-1/rc/account_id",
   "image_registry_account_id": "ssm:///infra/image-registry/account_id",
   "region": "us-east-1",
-  "authz_tables": {"global": "us-east-1-authz-global", "policies": "us-east-1-authz-policies", "regional": "us-east-1-authz-regional"},
+  "authz_tables": {"global": "us-east-1-eph-b7463247-authz-global", "policies": "us-east-1-eph-b7463247-authz-policies", "regional": "us-east-1-eph-b7463247-authz-regional"},
   "authz_dynamodb_deletion_protection": false,
-  "deployment_name": "us-east-1",
+  "deployment_name": "us-east-1-eph-b7463247",
   "alias": "regional-us-east-1",
-  "account_access_environment_id": "ephemeral-",
+  "account_access_environment_id": "ephemeral-eph-b7463247",
   "account_access_table_arn": "",
   "account_access_table_region": "us-east-1",
   "account_access_enable_pitr": false,
@@ -41,8 +41,8 @@
   "sre_thanos_oidc_client_id": "",
   "environment_domain": "eph-dev0.rosa.devshift.org",
   "dns_shard0_account_id": "ssm:///infra/us-east-1/dns00/account_id",
-  "regional_id": "regional",
-  "eph_prefix": "",
+  "regional_id": "eph-b7463247-regional",
+  "eph_prefix": "eph-b7463247",
   "seaplane_db_instance_class": "db.t4g.medium",
   "seaplane_db_deletion_protection": false,
   "zoa_dynamodb_deletion_protection": false,
@@ -68,5 +68,5 @@
   "eks_addon_versions": {},
   "enable_regional_platform": false,
   "oidc_bucket_force_destroy": true,
-  "management_clusters_info": [{"account_id": "ssm:///infra/us-east-1/mc01/account_id", "id": "mc01"}]
+  "management_clusters_info": [{"account_id": "ssm:///infra/us-east-1/mc01/account_id", "id": "eph-b7463247-mc01"}]
 }
