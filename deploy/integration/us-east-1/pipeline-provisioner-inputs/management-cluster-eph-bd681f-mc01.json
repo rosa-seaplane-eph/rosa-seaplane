@@ -3,6 +3,6 @@
   "region": "us-east-1",
   "account_id": "ssm:///infra/us-east-1/mc01/account_id",
   "child_admin_role_name": "rosa-seaplane-account-admin",
-  "management_id": "mc01",
+  "management_id": "eph-bd681f-mc01",
   "platform_image": "669421954122.dkr.ecr.us-east-1.amazonaws.com/rosa-seaplane-ci:26f6dcb8c154c216b1def5bef48b1f70aacd2733"
 }
