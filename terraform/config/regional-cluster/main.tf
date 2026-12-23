@@ -162,8 +162,9 @@ locals {
   # the ECS bootstrap task (see module.ecs_bootstrap).
   zoa_db_reader_username = "zoa_ro"
 
-  zoa_approval_directory_central_account_id = var.enable_regional_platform ? data.aws_caller_identity.central.account_id : ""
-  zoa_approval_root_approver_uids           = var.enable_regional_platform ? var.zoa_approval_root_approver_uids : ""
+  # Both set together so destroy (no SSM load) does not pass central id with empty root UIDs.
+  zoa_approval_directory_central_account_id = var.enable_regional_platform && var.zoa_approval_root_approver_uids != "" ? data.aws_caller_identity.central.account_id : ""
+  zoa_approval_root_approver_uids           = var.enable_regional_platform && var.zoa_approval_root_approver_uids != "" ? var.zoa_approval_root_approver_uids : ""
 
   # RDS IAM authentication resource ARN for the ZOA Lambda read role.
   # Format: arn:aws:rds-db:region:account:dbuser:cluster-resource-id/username

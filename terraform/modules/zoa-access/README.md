@@ -34,7 +34,7 @@ Same bucket convention and env names as [`../zoa-lambda/approval-directory.tf`](
 
 | Module input / local              | Access Lambda env                 |
 | --------------------------------- | --------------------------------- |
-| `central_account_id` (+ fixed `us-east-1` in module bucket name) | `ZOA_APPROVAL_DIRECTORY_BUCKET`   |
+| `zoa_approval_directory_central_account_id` (+ fixed `us-east-1` in module bucket name) | `ZOA_APPROVAL_DIRECTORY_BUCKET`   |
 | _(fixed)_                         | `ZOA_APPROVAL_DIRECTORY_KEY`      |
 | `zoa_approval_root_approver_uids` | `ZOA_APPROVAL_ROOT_APPROVER_UIDS` |
 
