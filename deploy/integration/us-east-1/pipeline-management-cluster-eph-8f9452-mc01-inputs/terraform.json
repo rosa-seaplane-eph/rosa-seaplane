@@ -7,8 +7,8 @@
   "pinned_revision": "main",
   "account_id": "ssm:///infra/us-east-1/mc01/account_id",
   "region": "us-east-1",
-  "alias": "mc01",
-  "management_id": "mc01",
+  "alias": "eph-8f9452-mc01",
+  "management_id": "eph-8f9452-mc01",
   "regional_aws_account_id": "ssm:///infra/us-east-1/rc/account_id",
   "image_registry_account_id": "ssm:///infra/image-registry/account_id",
   "zoa_lambda_image_tag": "efcb5335bfef035457e4a067df45259b4033a70a",
@@ -25,6 +25,7 @@
   "worker_node_root_volume_size": 50,
   "eks_addon_versions": {},
   "hcp_slot_count": 60,
+  "eph_prefix": "eph-8f9452",
   "enable_bastion": true,
   "enable_ecr_creds_sync": true
 }
