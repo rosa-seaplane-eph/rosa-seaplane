@@ -146,7 +146,7 @@ module "zoa_lambda" {
 
   sessions_table_name    = var.zoa_sessions_table_name
   breakglass_table_name  = var.zoa_breakglass_table_name
-  deployment_name        = var.zoa_deployment_name
+  deployment_name        = var.deployment_name
   vpc_id                 = module.vpc.vpc_id
   boundary_image         = var.zoa_boundary_image
   access_lambda_role_arn = var.zoa_access_lambda_role_arn
@@ -159,6 +159,15 @@ module "zoa_lambda" {
 
   zoa_approval_directory_central_account_id = var.zoa_approval_directory_central_account_id
   zoa_approval_root_approver_uids           = var.zoa_approval_root_approver_uids
+  environment_short                         = var.environment_short
+  zoa_approval_allow_self_approval             = var.zoa_approval_allow_self_approval
+  zoa_approval_enforce_reviewer_directory      = var.zoa_approval_enforce_reviewer_directory
+  zoa_approval_enforce_reviewer_root_chain     = var.zoa_approval_enforce_reviewer_root_chain
+  zoa_approval_enforce_reviewer_title          = var.zoa_approval_enforce_reviewer_title
+  zoa_approval_enforce_reviewer_country        = var.zoa_approval_enforce_reviewer_country
+  zoa_approval_e2e_operator_uids               = var.zoa_approval_e2e_operator_uids
+  zoa_approval_title_min_level_default      = var.zoa_approval_title_min_level_default
+  zoa_approval_title_min_level_strict       = var.zoa_approval_title_min_level_strict
 }
 
 # =============================================================================

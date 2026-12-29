@@ -25,7 +25,7 @@ require_nonempty_vars "RC core runtime" \
     TARGET_ACCOUNT_ID TARGET_REGION REGIONAL_ID REPOSITORY_URL PLATFORM_IMAGE
 validate_aws_account_id "TARGET_ACCOUNT_ID" "${TARGET_ACCOUNT_ID}"
 tf_require_nonempty_json_vars "${DEPLOY_CONFIG_FILE}" "RC core" \
-    regional_id environment deployment_name app_code service_phase cost_center
+    regional_id environment deployment_name environment_short app_code service_phase cost_center
 tf_require_json_vars "${DEPLOY_CONFIG_FILE}" "RC" \
     zoa_lambda_image_tag zoa_runner_image_tag \
     zoa_lambda_source_image zoa_runner_source_image worker_node_ami_id eph_prefix \
@@ -63,7 +63,7 @@ tf_export_json_vars "${DEPLOY_CONFIG_FILE}" \
     account_access_environment_id \
     account_access_table_arn account_access_table_region \
     platform_api_namespace platform_api_service_account \
-    regional_id environment deployment_name app_code service_phase cost_center \
+    regional_id environment deployment_name environment_short app_code service_phase cost_center \
     enable_bastion enable_cloudtrail enable_sso_api sso_environment enable_pagerduty pagerduty_escalation_policy_id \
     enable_rate_limit_redis seaplane_db_instance_class seaplane_db_deletion_protection \
     zoa_dynamodb_deletion_protection \
@@ -80,7 +80,11 @@ tf_export_json_vars "${DEPLOY_CONFIG_FILE}" \
     zoa_lambda_worker_concurrency zoa_lambda_access_concurrency \
     zoa_access_trusted_assumer_role_names zoa_access_trusted_assumer_role_name_suffixes \
     worker_node_ami_id worker_node_root_volume_size eks_addon_versions authz_tables authz_dynamodb_deletion_protection \
-    enable_regional_platform oidc_bucket_force_destroy
+    enable_regional_platform oidc_bucket_force_destroy \
+    zoa_approval_allow_self_approval zoa_approval_e2e_operator_uids \
+    zoa_approval_title_min_level_default zoa_approval_title_min_level_strict \
+    zoa_approval_enforce_reviewer_directory zoa_approval_enforce_reviewer_root_chain \
+    zoa_approval_enforce_reviewer_title zoa_approval_enforce_reviewer_country
 _REGIONAL_PLATFORM=$(parseBool '.enable_regional_platform' true "$DEPLOY_CONFIG_FILE")
 _zoa_boundary_image_tag=$(jq -r '.zoa_boundary_image_tag // ""' "$DEPLOY_CONFIG_FILE")
 _zoa_boundary_source_image=$(jq -r '.zoa_boundary_source_image // ""' "$DEPLOY_CONFIG_FILE")

@@ -27,6 +27,7 @@ resource "aws_ssm_parameter" "target" {
   value = jsonencode({
     target_id           = var.cluster_id
     deployment_name     = var.deployment_name
+    environment         = var.environment_short
     target_type         = "mc"
     vpc_id              = var.vpc_id
     subnet_ids          = var.private_subnet_ids

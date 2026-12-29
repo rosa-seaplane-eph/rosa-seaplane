@@ -76,6 +76,16 @@ variable "deployment_name" {
   }
 }
 
+variable "environment_short" {
+  description = "Short environment tier from config/ (pipeline JSON). Wired to ZOA_ENVIRONMENT on Access/API and SSM deployments JSON field environment."
+  type        = string
+
+  validation {
+    condition     = length(var.environment_short) > 0
+    error_message = "environment_short must be set in config/<env>/defaults.yaml and passed via pipeline terraform.json."
+  }
+}
+
 variable "container_image" {
   description = "Platform container image URI (used by bastion and ECS bootstrap)"
   type        = string
@@ -685,10 +695,73 @@ variable "zoa_central_deployments_replica_region" {
 }
 
 variable "zoa_approval_root_approver_uids" {
-  description = "Comma-separated root approver UIDs from central SSM /infra/zoa/approval-directory/root_approver_uids."
+  description = <<-EOT
+    Comma-separated root approver UIDs from central SSM /infra/zoa/approval-directory/root_approver_uids.
+    Passed to Lambdas as ZOA_APPROVAL_ROOT_APPROVER_UIDS. Required with zoa_approval_directory_central_account_id
+    to enable the derived approval-directory S3 bucket (directory.json). Go walks the reviewer's manager chain
+    in the snapshot; Rego uses reviewer_reaches_root when catalog checks.root_chain and ENFORCE_REVIEWER_ROOT_CHAIN apply.
+  EOT
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "zoa_approval_allow_self_approval" {
+  description = <<-EOT
+    Pipeline YAML → ZOA_APPROVAL_ALLOW_SELF_APPROVAL on Access + API. Humans only: allow approve/reject when
+    reviewer == operator. Does not skip directory/title/root_chain/country (Rego still applies when catalog + ENFORCE_*).
+    CI uses zoa_approval_e2e_operator_uids for self instead. Does not enable peer workflow by itself.
+  EOT
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_e2e_operator_uids" {
+  description = <<-EOT
+    Comma-separated UIDs for automated CI/Prow (ZOA_APPROVAL_E2E_OPERATOR_UIDS).
+    ONLY on approve/reject when reviewer == operator (self on that row): allows the decision even if zoa_approval_allow_self_approval is false, without directory.json membership and without ENFORCE_REVIEWER directory/title/root_chain/country (including int/stage with enforcement on).
+    When that uid approves a different operator's row, full reviewer policy applies.
+    Request/create does not consult the directory for the requester.
+  EOT
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "zoa_approval_title_min_level_default" {
+  description = "Pipeline → ZOA_APPROVAL_TITLE_MIN_LEVEL_DEFAULT. IC title floor when catalog checks.title and checks.title_level default; active only with ENFORCE_REVIEWER_TITLE. Rego evaluates reviewer title only."
+  type        = string
+  default     = "principal"
+}
+
+variable "zoa_approval_title_min_level_strict" {
+  description = "Pipeline → ZOA_APPROVAL_TITLE_MIN_LEVEL_STRICT. Same as title_min_level_default when checks.title_level is strict."
+  type        = string
+  default     = "principal"
+}
+
+variable "zoa_approval_enforce_reviewer_directory" {
+  description = "Pipeline JSON (config/) → ZOA_APPROVAL_ENFORCE_REVIEWER_DIRECTORY. Tier gate ∧ catalog checks.directory."
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_enforce_reviewer_root_chain" {
+  description = "Pipeline JSON → ZOA_APPROVAL_ENFORCE_REVIEWER_ROOT_CHAIN. Tier gate ∧ catalog checks.root_chain."
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_enforce_reviewer_title" {
+  description = "Pipeline JSON → ZOA_APPROVAL_ENFORCE_REVIEWER_TITLE. Tier gate ∧ catalog checks.title."
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_enforce_reviewer_country" {
+  description = "Pipeline JSON → ZOA_APPROVAL_ENFORCE_REVIEWER_COUNTRY. Tier gate ∧ catalog checks.country."
+  type        = bool
+  default     = false
 }
 
 variable "worker_node_ami_id" {

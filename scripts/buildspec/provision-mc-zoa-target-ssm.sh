@@ -8,6 +8,7 @@
 set -euo pipefail
 
 source scripts/pipeline-common/lib.sh
+source scripts/pipeline-common/terraform-lib.sh
 
 preflight_check
 config_load management
@@ -20,24 +21,22 @@ DELETE_FLAG="${IS_DESTROY:-false}"
 TERRAFORM_ACTION="apply"
 [ "${DELETE_FLAG}" == "true" ] && TERRAFORM_ACTION="destroy"
 
-_zoa_deployment_name=$(jq -r '.zoa_deployment_name // empty' "$DEPLOY_CONFIG_FILE")
-if [ -z "${_zoa_deployment_name}" ]; then
-    _zoa_deployment_name=$(jq -r '.deployment_name // empty' "$(config_path_for_mode regional)" 2>/dev/null || echo "")
-fi
-if [ -z "${_zoa_deployment_name}" ]; then
-    echo "ERROR: zoa_deployment_name not set in MC deploy config or RC deployment_name" >&2
-    exit 1
-fi
+tf_require_nonempty_json_vars "${DEPLOY_CONFIG_FILE}" "MC ZOA target SSM" \
+    deployment_name environment_short
+
+_deployment_name=$(jq -r '.deployment_name' "$DEPLOY_CONFIG_FILE")
+_environment_short=$(jq -r '.environment_short' "$DEPLOY_CONFIG_FILE")
 
 _eph_prefix=$(jq -r '.eph_prefix // empty' "$DEPLOY_CONFIG_FILE")
-_targets_ssm_prefix="/zoa/targets/${_zoa_deployment_name}"
+_targets_ssm_prefix="/zoa/targets/${_deployment_name}"
 _MC_TF_DIR="terraform/config/management-cluster"
 
 echo "MC ${MANAGEMENT_ID}: mc-zoa-target-ssm terraform ${TERRAFORM_ACTION} in RC account ${RESOLVED_REGIONAL_ACCOUNT_ID}/${TARGET_REGION}"
 
 export TF_VAR_region="${TARGET_REGION}"
 export TF_VAR_cluster_id="${CLUSTER_ID}"
-export TF_VAR_deployment_name="${_zoa_deployment_name}"
+export TF_VAR_deployment_name="${_deployment_name}"
+export TF_VAR_environment_short="${_environment_short}"
 export TF_VAR_targets_ssm_prefix="${_targets_ssm_prefix}"
 export TF_VAR_mc_account_id="${TARGET_ACCOUNT_ID}"
 export TF_VAR_app_code="${APP_CODE}"

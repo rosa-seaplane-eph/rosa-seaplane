@@ -16,7 +16,8 @@ locals {
     invoker_role_arn = aws_iam_role.invoker.arn
     region           = data.aws_region.current.region
     account_id       = data.aws_caller_identity.current.account_id
-    deployment_name  = var.deployment_name
+    deployment_name = var.deployment_name
+    environment     = var.environment_short
   })
 }
 

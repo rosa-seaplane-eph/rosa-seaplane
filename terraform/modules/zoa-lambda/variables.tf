@@ -332,7 +332,12 @@ variable "claude_code_bedrock_primary_model" {
 # --- ZOA approval directory (bucket name derived; root UIDs from central SSM) ---
 
 variable "zoa_approval_directory_central_account_id" {
-  description = "Central AWS account ID (RC: data.aws_caller_identity.central; MC: pipeline CENTRAL_ACCOUNT_ID). Bucket name derived in approval-directory.tf."
+  description = <<-EOT
+    Central AWS account ID (RC: data.aws_caller_identity.central; MC: pipeline CENTRAL_ACCOUNT_ID).
+    With zoa_approval_root_approver_uids, approval-directory.tf derives ZOA_APPROVAL_DIRECTORY_BUCKET and KEY
+    (directory.json LDAP snapshot) and grants s3:GetObject on API Lambda. Used at approve/reject for reviewer
+    checks only, not requester validation on create.
+  EOT
   type        = string
   default     = ""
 
@@ -343,9 +348,76 @@ variable "zoa_approval_directory_central_account_id" {
 }
 
 variable "zoa_approval_root_approver_uids" {
-  description = "Comma-separated root approver UIDs (/infra/zoa/approval-directory/root_approver_uids)."
+  description = <<-EOT
+    Comma-separated root approver UIDs from central SSM (/infra/zoa/approval-directory/root_approver_uids).
+    ZOA_APPROVAL_ROOT_APPROVER_UIDS on API Lambda. Enables directory bucket with central account id.
+    Manager-chain walk when catalog checks.root_chain and enforce_reviewer_root_chain apply.
+  EOT
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "environment_short" {
+  description = "Short tier from config/ pipeline JSON (parallel to deployment_name). Sets Lambda env ZOA_ENVIRONMENT."
+  type        = string
+  default     = ""
+}
+
+variable "zoa_approval_allow_self_approval" {
+  description = <<-EOT
+    ZOA_APPROVAL_ALLOW_SELF_APPROVAL on API Lambda. Human self on row only; does not skip ENFORCE_* reviewer checks.
+    Use e2e_operator_uids for CI self fast-path. Does not enable peer workflow by itself.
+  EOT
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_enforce_reviewer_directory" {
+  description = "ZOA_APPROVAL_ENFORCE_REVIEWER_DIRECTORY — tier gate (config/pipeline) ∧ catalog checks.directory; reviewer in snapshot."
+  type        = bool
+  default     = true
+}
+
+variable "zoa_approval_enforce_reviewer_root_chain" {
+  description = "ZOA_APPROVAL_ENFORCE_REVIEWER_ROOT_CHAIN — tier gate ∧ catalog checks.root_chain; chain to root_approver_uids."
+  type        = bool
+  default     = true
+}
+
+variable "zoa_approval_enforce_reviewer_title" {
+  description = "ZOA_APPROVAL_ENFORCE_REVIEWER_TITLE — tier gate ∧ catalog checks.title; TITLE_MIN_LEVEL_* + reviewer title in Rego."
+  type        = bool
+  default     = true
+}
+
+variable "zoa_approval_enforce_reviewer_country" {
+  description = "ZOA_APPROVAL_ENFORCE_REVIEWER_COUNTRY — tier gate ∧ catalog checks.country ∧ ZOA_APPROVAL_REQUIRED_COUNTRY when set."
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_e2e_operator_uids" {
+  description = <<-EOT
+    Comma-separated UIDs for automated CI/Prow (ZOA_APPROVAL_E2E_OPERATOR_UIDS on API Lambda).
+    ONLY on approve/reject when reviewer == operator (self on that row): allows the decision even if allow_self_approval is false, without directory membership and without ENFORCE_REVIEWER directory/title/root_chain/country (including int/stage with enforcement on).
+    When that uid approves a different operator's row, full reviewer policy applies.
+    Request/create does not consult the directory for the requester. Not a substitute for human peer or LDAP policy tests.
+  EOT
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "zoa_approval_title_min_level_default" {
+  description = "ZOA_APPROVAL_TITLE_MIN_LEVEL_DEFAULT (pipeline JSON). IC floor for checks.title_level default with ENFORCE_REVIEWER_TITLE."
+  type        = string
+  default     = "principal"
+}
+
+variable "zoa_approval_title_min_level_strict" {
+  description = "ZOA_APPROVAL_TITLE_MIN_LEVEL_STRICT (pipeline JSON). IC floor for checks.title_level strict."
+  type        = string
+  default     = "principal"
 }
 

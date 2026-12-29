@@ -18,6 +18,27 @@ locals {
     ZOA_APPROVAL_DIRECTORY_KEY      = local.approval_directory_key
     ZOA_APPROVAL_ROOT_APPROVER_UIDS = var.zoa_approval_root_approver_uids
   } : {}
+
+  approval_policy_env = merge(
+    var.environment_short != "" ? { ZOA_ENVIRONMENT = var.environment_short } : {},
+    {
+      ZOA_APPROVAL_ALLOW_SELF_APPROVAL               = tostring(var.zoa_approval_allow_self_approval)
+      ZOA_APPROVAL_ENFORCE_REVIEWER_DIRECTORY        = tostring(var.zoa_approval_enforce_reviewer_directory)
+      ZOA_APPROVAL_ENFORCE_REVIEWER_ROOT_CHAIN       = tostring(var.zoa_approval_enforce_reviewer_root_chain)
+      ZOA_APPROVAL_ENFORCE_REVIEWER_TITLE            = tostring(var.zoa_approval_enforce_reviewer_title)
+      ZOA_APPROVAL_ENFORCE_REVIEWER_COUNTRY          = tostring(var.zoa_approval_enforce_reviewer_country)
+    },
+    var.zoa_approval_e2e_operator_uids != "" ? {
+      ZOA_APPROVAL_E2E_OPERATOR_UIDS = var.zoa_approval_e2e_operator_uids
+    } : {},
+    {
+      ZOA_APPROVAL_TITLE_MIN_LEVEL_DEFAULT = var.zoa_approval_title_min_level_default
+      ZOA_APPROVAL_TITLE_MIN_LEVEL_STRICT  = var.zoa_approval_title_min_level_strict
+    },
+  )
+
+  # Merged into API Lambda env only (not Worker).
+  approval_lambda_env = merge(local.approval_directory_env, local.approval_policy_env)
 }
 
 resource "aws_iam_role_policy" "lambda_approval_directory_s3" {

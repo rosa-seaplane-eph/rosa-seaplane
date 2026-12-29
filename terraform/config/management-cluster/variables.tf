@@ -293,8 +293,14 @@ variable "zoa_breakglass_table_name" {
   default     = ""
 }
 
-variable "zoa_deployment_name" {
-  description = "ZOA logical deployment name (same as RC deployment_name). Boundary ECS env; MC SSM registration uses deploy JSON in provision-mc-zoa-target-ssm.sh."
+variable "deployment_name" {
+  description = "Logical deployment name (same key as RC pipeline JSON / config deployment_name). Boundary ECS ZOA_DEPLOYMENT; targets SSM under /zoa/targets/<name>."
+  type        = string
+  default     = ""
+}
+
+variable "environment_short" {
+  description = "Short tier from config (same key as RC pipeline JSON). ZOA_ENVIRONMENT on API Lambda."
   type        = string
   default     = ""
 }
@@ -311,16 +317,70 @@ variable "zoa_access_lambda_role_arn" {
 }
 
 variable "zoa_approval_directory_central_account_id" {
-  description = "Central account ID for approval-directory bucket name (MC pipeline: CENTRAL_ACCOUNT_ID)."
+  description = "Central account ID (MC pipeline CENTRAL_ACCOUNT_ID). With root_approver_uids, enables derived ZOA_APPROVAL_DIRECTORY_BUCKET/KEY for directory.json on API Lambda."
   type        = string
   default     = ""
 }
 
 variable "zoa_approval_root_approver_uids" {
-  description = "Comma-separated root approver UIDs from central SSM /infra/zoa/approval-directory/root_approver_uids."
+  description = "Central SSM root approver UIDs → ZOA_APPROVAL_ROOT_APPROVER_UIDS; enables directory bucket with central account id; manager-chain roots for Rego."
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "zoa_approval_allow_self_approval" {
+  description = "Pipeline → ZOA_APPROVAL_ALLOW_SELF_APPROVAL on API. Human self on row only; does not skip ENFORCE_* checks; use e2e_operator_uids for CI self bypass."
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_e2e_operator_uids" {
+  description = <<-EOT
+    Comma-separated UIDs for automated CI/Prow (ZOA_APPROVAL_E2E_OPERATOR_UIDS).
+    ONLY on approve/reject when reviewer == operator (self on that row): allows the decision even if zoa_approval_allow_self_approval is false, without directory.json membership and without ENFORCE_REVIEWER directory/title/root_chain/country (including int/stage with enforcement on).
+    When that uid approves a different operator's row, full reviewer policy applies.
+    Request/create does not consult the directory for the requester.
+  EOT
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "zoa_approval_title_min_level_default" {
+  description = "Pipeline → ZOA_APPROVAL_TITLE_MIN_LEVEL_DEFAULT; IC floor for checks.title_level default when ENFORCE_REVIEWER_TITLE and catalog checks.title."
+  type        = string
+  default     = "principal"
+}
+
+variable "zoa_approval_title_min_level_strict" {
+  description = "Pipeline → ZOA_APPROVAL_TITLE_MIN_LEVEL_STRICT; IC floor when checks.title_level strict."
+  type        = string
+  default     = "principal"
+}
+
+variable "zoa_approval_enforce_reviewer_directory" {
+  description = "Pipeline JSON (config/) → ZOA_APPROVAL_ENFORCE_REVIEWER_DIRECTORY on API Lambda."
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_enforce_reviewer_root_chain" {
+  description = "Pipeline JSON → ZOA_APPROVAL_ENFORCE_REVIEWER_ROOT_CHAIN."
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_enforce_reviewer_title" {
+  description = "Pipeline JSON → ZOA_APPROVAL_ENFORCE_REVIEWER_TITLE."
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_enforce_reviewer_country" {
+  description = "Pipeline JSON → ZOA_APPROVAL_ENFORCE_REVIEWER_COUNTRY."
+  type        = bool
+  default     = false
 }
 
 variable "oidc_bucket_name" {

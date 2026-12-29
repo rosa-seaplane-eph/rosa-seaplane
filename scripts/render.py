@@ -408,6 +408,13 @@ def build_context(
         ctx.get("deployment_name", region), ctx
     )
 
+    if not ctx.get("environment_short"):
+        raise ValueError(
+            f"environment_short is required in config for environment {env_name!r} "
+            f"(set in config/{env_name}/defaults.yaml or inherited)"
+        )
+    ctx["environment_short"] = resolve_templates(ctx["environment_short"], ctx)
+
     # Resolve templated config values that other templates depend on
     aws = ctx.get("aws", {})
     ctx["account_id"] = resolve_templates(aws.get("account_id", ""), ctx)

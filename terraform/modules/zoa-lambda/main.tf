@@ -480,7 +480,7 @@ resource "aws_lambda_function" "api" {
   }
 
   environment {
-    variables = merge(local.common_env, local.approval_directory_env, {
+    variables = merge(local.common_env, local.approval_lambda_env, {
       HANDLER_MODE               = "api"
       EXECUTION_DEADLINE_SECONDS = tostring(var.lambda_api_timeout - 5)
     })
@@ -846,6 +846,7 @@ resource "aws_ssm_parameter" "zoa_target" {
   value = jsonencode({
     target_id           = var.cluster_id
     deployment_name     = var.deployment_name
+    environment         = var.environment_short
     target_type         = var.target_type
     vpc_id              = var.vpc_id
     subnet_ids          = join(",", var.private_subnet_ids)

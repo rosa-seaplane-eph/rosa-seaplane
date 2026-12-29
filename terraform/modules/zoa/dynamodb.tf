@@ -24,9 +24,9 @@
 #   target-status-index (PK=targetCluster, SK=targetStatusKey)
 #     Machine-driven hot path. Reconciler/GC driven by EventBridge (1m / 5m per VPC).
 #     Composite sort key format: "{status}#{timestamp}" enables begins_with queries.
-#     - Reconciler: finds dispatched/approved executions for THIS cluster only
+#     - Reconciler: finds dispatched (and status=pending peer-window) executions for THIS cluster only
 #     - GC: finds terminal executions (succeeded/failed) older than cleanup threshold
-#     - Concurrency limiter: counts active (dispatched+approved) items per target
+#     - Concurrency limiter: counts active (dispatched) items per target
 #     Cost: O(active_items_on_target) — typically 0-5 items per query.
 #
 #   date-bucket-index (PK=dateBucket, SK=createdAt)
@@ -393,7 +393,7 @@ resource "aws_dynamodb_table" "breakglass" {
 # CLI queries through the Access API, never touches RC SSM directly).
 #
 # Path: /zoa/targets/<deployment_name>/<cluster_name>
-# Value: {"target_type": "rc|mc", "function_url": "...", "vpc_id": "..."}
+# Value: {"target_type": "rc|mc", "deployment_name", "environment" (environment_short), "region", "function_url", ...}
 #
 # The actual SSM resources are created by each cluster's Terraform module
 # (zoa-lambda), not here. This comment documents the design decision.

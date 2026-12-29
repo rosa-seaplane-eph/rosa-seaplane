@@ -11,6 +11,7 @@
 # injected automatically by render.py:
 #   {{ environment }}      — environment directory name (e.g. "integration")
 #   {{ deployment_name }}  — logical deployment identifier (see deployment_name below)
+#   {{ environment_short }} — short tier per config/<env>/defaults.yaml (required; not in this file)
 #   {{ aws_region }}       — AWS region, always the config file stem (e.g. "us-east-1")
 #   {{ cluster_prefix }}   — management_cluster key (e.g. "mc01")
 #
@@ -32,6 +33,10 @@ git:
 # @used-by deployment_name pipeline-management-cluster-inputs/terraform.json.j2
 # @used-by deployment_name pipeline-regional-cluster-inputs/terraform.json.j2
 deployment_name: "{{ aws_region }}{% if eph_prefix %}-{{ eph_prefix }}{% endif %}"
+
+# @doc environment_short Short ZOA tier (int, stage, eph-dev, eph-ci). Value required in each config/<env>/defaults.yaml, not in this file. Pipeline terraform.json → TF_VAR_environment_short → ZOA_ENVIRONMENT and SSM JSON field environment (deployments + RC targets).
+# @used-by environment_short pipeline-regional-cluster-inputs/terraform.json.j2
+# @used-by environment_short pipeline-management-cluster-inputs/terraform.json.j2
 
 # @doc platform_image Platform container image, built by Konflux from terraform/modules/platform-image/Dockerfile and shared from ECR. Runs the RC/MC CodeBuild projects and the ECS bootstrap, bastion, and log-collection tasks.
 # @used-by platform_image pipeline-provisioner-inputs/management-cluster.json.j2
@@ -266,6 +271,38 @@ regional_cluster:
   # @doc regional_cluster.zoa_lambda_access_concurrency Reserved concurrency for ZOA Access Lambda on RC only (-1 = unreserved, or >= 1 reserved). Ephemeral: -1 — see config/ephemeral/.
   # @used-by regional_cluster.zoa_lambda_access_concurrency pipeline-regional-cluster-inputs/terraform.json.j2
   zoa_lambda_access_concurrency: -1
+  # @doc regional_cluster.zoa_approval_allow_self_approval Pipeline → ZOA_APPROVAL_ALLOW_SELF_APPROVAL on Access + API Lambdas. Humans only: permits approve/reject when reviewer == operator on that row. Does not skip directory/title/root_chain/country — Rego still runs when catalog checks.* is true and matching ZOA_APPROVAL_ENFORCE_REVIEWER_* is on (unlike zoa_approval_e2e_operator_uids). When false, self returns self_approval_not_allowed unless the reviewer uid is in e2e_operator_uids. Does not turn on peer workflow (catalog authorization must already require peers). Typical true on int/ephemeral, false on stage.
+  # @used-by regional_cluster.zoa_approval_allow_self_approval pipeline-regional-cluster-inputs/terraform.json.j2
+  # @used-by regional_cluster.zoa_approval_allow_self_approval pipeline-management-cluster-inputs/terraform.json.j2
+  zoa_approval_allow_self_approval: true
+  # @doc regional_cluster.zoa_approval_e2e_operator_uids Comma-separated UIDs used by automated CI/Prow sessions (ZOA_APPROVAL_E2E_OPERATOR_UIDS). Only affects approve/reject when reviewer equals operator (self-approve on that row): Go allows the decision even if allow_self_approval is false (e.g. stage), without requiring the uid in directory.json and without enforcing directory, title, root_chain, or country checks, regardless of ZOA_APPROVAL_ENFORCE_REVIEWER_* on int/stage. Does not bypass policy when that uid approves another operator's row (normal reviewer rules apply). Creating requests does not use the directory snapshot for the requester. Not a substitute for human peer or LDAP policy tests.
+  # @used-by regional_cluster.zoa_approval_e2e_operator_uids pipeline-regional-cluster-inputs/terraform.json.j2
+  # @used-by regional_cluster.zoa_approval_e2e_operator_uids pipeline-management-cluster-inputs/terraform.json.j2
+  zoa_approval_e2e_operator_uids: "seaplane-e2e"
+  # @doc regional_cluster.zoa_approval_title_min_level_default Pipeline → ZOA_APPROVAL_TITLE_MIN_LEVEL_DEFAULT. IC title floor keyword (e.g. associate, principal) for catalog peer checks.title when checks.title_level is default. Used at approve time only: ResolvePeerPolicy → peer.required_title; Rego compares reviewer directory entry title, not the operator. Applies only when checks.title is true AND ZOA_APPROVAL_ENFORCE_REVIEWER_TITLE is true for this deployment tier.
+  # @used-by regional_cluster.zoa_approval_title_min_level_default pipeline-regional-cluster-inputs/terraform.json.j2
+  # @used-by regional_cluster.zoa_approval_title_min_level_default pipeline-management-cluster-inputs/terraform.json.j2
+  zoa_approval_title_min_level_default: associate
+  # @doc regional_cluster.zoa_approval_title_min_level_strict Pipeline → ZOA_APPROVAL_TITLE_MIN_LEVEL_STRICT. Same as title_min_level_default but when catalog checks.title_level is strict. Ephemeral defaults often use associate/associate; integration/stage defaults use principal/principal.
+  # @used-by regional_cluster.zoa_approval_title_min_level_strict pipeline-regional-cluster-inputs/terraform.json.j2
+  # @used-by regional_cluster.zoa_approval_title_min_level_strict pipeline-management-cluster-inputs/terraform.json.j2
+  zoa_approval_title_min_level_strict: associate
+  # @doc regional_cluster.zoa_approval_enforce_reviewer_directory Pipeline → ZOA_APPROVAL_ENFORCE_REVIEWER_DIRECTORY. Tier gate ∧ catalog checks.directory at approve/reject (reviewer in directory.json). false = skip even if catalog requires directory.
+  # @used-by regional_cluster.zoa_approval_enforce_reviewer_directory pipeline-regional-cluster-inputs/terraform.json.j2
+  # @used-by regional_cluster.zoa_approval_enforce_reviewer_directory pipeline-management-cluster-inputs/terraform.json.j2
+  zoa_approval_enforce_reviewer_directory: false
+  # @doc regional_cluster.zoa_approval_enforce_reviewer_root_chain Pipeline → ZOA_APPROVAL_ENFORCE_REVIEWER_ROOT_CHAIN. Tier gate ∧ catalog checks.root_chain (manager chain to root approver UIDs from central SSM).
+  # @used-by regional_cluster.zoa_approval_enforce_reviewer_root_chain pipeline-regional-cluster-inputs/terraform.json.j2
+  # @used-by regional_cluster.zoa_approval_enforce_reviewer_root_chain pipeline-management-cluster-inputs/terraform.json.j2
+  zoa_approval_enforce_reviewer_root_chain: false
+  # @doc regional_cluster.zoa_approval_enforce_reviewer_title Pipeline → ZOA_APPROVAL_ENFORCE_REVIEWER_TITLE. Tier gate ∧ catalog checks.title (reviewer title vs title_min_level_*).
+  # @used-by regional_cluster.zoa_approval_enforce_reviewer_title pipeline-regional-cluster-inputs/terraform.json.j2
+  # @used-by regional_cluster.zoa_approval_enforce_reviewer_title pipeline-management-cluster-inputs/terraform.json.j2
+  zoa_approval_enforce_reviewer_title: false
+  # @doc regional_cluster.zoa_approval_enforce_reviewer_country Pipeline → ZOA_APPROVAL_ENFORCE_REVIEWER_COUNTRY. Tier gate ∧ catalog checks.country; also needs ZOA_APPROVAL_REQUIRED_COUNTRY when wired.
+  # @used-by regional_cluster.zoa_approval_enforce_reviewer_country pipeline-regional-cluster-inputs/terraform.json.j2
+  # @used-by regional_cluster.zoa_approval_enforce_reviewer_country pipeline-management-cluster-inputs/terraform.json.j2
+  zoa_approval_enforce_reviewer_country: false
 
 management_cluster_defaults:
   # @doc management_cluster_defaults.enable_bastion Default enable bastion for management clusters.
@@ -485,5 +522,6 @@ applications:
 
 # Per-region fields: Can be overridden at region level in <env>/<region>.yaml
 # These are now part of the regional_cluster stanza above.
+environment_short: "{% if ci %}eph-ci{% else %}eph-dev{% endif %}"
 provision_mcs:
   mc01: {}

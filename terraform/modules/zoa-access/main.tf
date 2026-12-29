@@ -90,7 +90,8 @@ resource "aws_lambda_function" "access" {
       SESSION_MAX_DURATION_HOURS       = tostring(var.session_max_duration_hours)
       SESSION_IDLE_TIMEOUT_SECONDS     = tostring(var.session_idle_timeout_seconds)
       BREAKGLASS_TABLE                 = var.breakglass_table_name
-    }, local.approval_directory_env)
+      EXECUTION_TABLE                  = var.executions_table_name
+    }, local.approval_lambda_env)
   }
 
   tags = merge(local.common_tags, {
@@ -271,7 +272,21 @@ resource "aws_iam_role_policy" "lambda_dynamodb" {
             "arn:aws:dynamodb:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:table/${var.breakglass_table_name}/index/*",
           ]
         },
-      ]
+      ],
+      var.executions_table_name != "" ? [
+        {
+          Sid    = "ExecutionsReadWrite"
+          Effect = "Allow"
+          Action = [
+            "dynamodb:GetItem",
+            "dynamodb:UpdateItem",
+            "dynamodb:DescribeTable",
+          ]
+          Resource = [
+            "arn:aws:dynamodb:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:table/${var.executions_table_name}",
+          ]
+        },
+      ] : [],
     )
   })
 }

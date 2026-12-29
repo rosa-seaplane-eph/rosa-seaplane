@@ -16,6 +16,9 @@
 
 deployment_name: "{{ aws_region }}{% if eph_prefix %}-{{ eph_prefix }}{% endif %}"
 
+# eph-ci when ci=true (CI e2e pool), else eph-dev (local ephemeral).
+environment_short: "{% if ci %}eph-ci{% else %}eph-dev{% endif %}"
+
 aws:
   # ZOA Access invoker trust: who may assume the <deployment>-zoa-access-invoker role
   # in RC and call the ZOA Access Function URL. Two inputs, each a different kind of
@@ -77,6 +80,14 @@ regional_cluster:
   zoa_lambda_api_concurrency: -1
   zoa_lambda_worker_concurrency: -1
   zoa_lambda_access_concurrency: -1
+  zoa_approval_allow_self_approval: true
+  zoa_approval_e2e_operator_uids: seaplane-e2e
+  zoa_approval_title_min_level_default: associate
+  zoa_approval_title_min_level_strict: associate
+  zoa_approval_enforce_reviewer_directory: false
+  zoa_approval_enforce_reviewer_root_chain: false
+  zoa_approval_enforce_reviewer_title: false
+  zoa_approval_enforce_reviewer_country: false
   # ZOA container image tags live only in config/defaults.yaml. Do not duplicate them here:
   # render.py merges this file on top of global defaults (ephemeral wins on conflicts).
   # Ephemeral ZOA e2e (rosa-seaplane-zoa on-demand / rosa-hyperfleet-ephemeral-e2e) injects

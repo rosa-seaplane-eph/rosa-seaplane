@@ -20,6 +20,12 @@ variable "sessions_table_name" {
   type        = string
 }
 
+variable "executions_table_name" {
+  description = "DynamoDB executions table (RC) for laptop TA approve/reject via Access."
+  type        = string
+  default     = ""
+}
+
 variable "breakglass_table_name" {
   description = "DynamoDB table for ZOA break-glass requests (laptop approve/reject)."
   type        = string
@@ -144,7 +150,12 @@ variable "lambda_execution_role_name" {
 # --- ZOA approval directory (same inputs as module.zoa-lambda) ---
 
 variable "zoa_approval_directory_central_account_id" {
-  description = "Central AWS account ID (RC: data.aws_caller_identity.central; MC: pipeline CENTRAL_ACCOUNT_ID). Bucket name derived in approval-directory.tf."
+  description = <<-EOT
+    Central AWS account ID (RC: data.aws_caller_identity.central; MC: pipeline CENTRAL_ACCOUNT_ID).
+    With zoa_approval_root_approver_uids, approval-directory.tf derives ZOA_APPROVAL_DIRECTORY_BUCKET and KEY
+    (directory.json LDAP snapshot) and grants s3:GetObject. Snapshot is used at approve/reject for reviewer
+    membership, title, manager chain, and country — not to validate the requester/operator on create.
+  EOT
   type        = string
   default     = ""
 
@@ -155,10 +166,95 @@ variable "zoa_approval_directory_central_account_id" {
 }
 
 variable "zoa_approval_root_approver_uids" {
-  description = "Comma-separated root approver UIDs (/infra/zoa/approval-directory/root_approver_uids)."
+  description = <<-EOT
+    Comma-separated root approver UIDs from central SSM (/infra/zoa/approval-directory/root_approver_uids).
+    Lambda env ZOA_APPROVAL_ROOT_APPROVER_UIDS. Required with directory central account id to enable the bucket.
+    Manager-chain walk in Go sets Rego input reviewer_reaches_root when catalog checks.root_chain and
+    zoa_approval_enforce_reviewer_root_chain are both true.
+  EOT
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "environment_short" {
+  description = "Short tier from config/ pipeline JSON (same path as deployment_name). Lambda env ZOA_ENVIRONMENT; SSM deployments JSON field environment."
+  type        = string
+  default     = ""
+}
+
+variable "zoa_approval_allow_self_approval" {
+  description = <<-EOT
+    ZOA_APPROVAL_ALLOW_SELF_APPROVAL on Access Lambda. Humans only: permits reviewer == operator on approve/reject.
+    Does not skip directory/title/root_chain/country (unlike e2e_operator_uids). When false, self is denied unless
+    reviewer is in ZOA_APPROVAL_E2E_OPERATOR_UIDS and self on that row. Never turns on peer workflow by itself.
+  EOT
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_enforce_reviewer_directory" {
+  description = <<-EOT
+    ZOA_APPROVAL_ENFORCE_REVIEWER_DIRECTORY. Tier gate from config/defaults (pipeline JSON).
+    At approve/reject: when catalog checks.directory is true, reviewer must appear in directory.json snapshot.
+    Effective only when this flag AND catalog bool are true. false skips the check even if catalog requires directory.
+  EOT
+  type        = bool
+  default     = true
+}
+
+variable "zoa_approval_enforce_reviewer_root_chain" {
+  description = <<-EOT
+    ZOA_APPROVAL_ENFORCE_REVIEWER_ROOT_CHAIN. Tier gate from config/ (pipeline JSON).
+    With catalog checks.root_chain: reviewer's manager chain in snapshot must reach ZOA_APPROVAL_ROOT_APPROVER_UIDS.
+    Effective when this flag AND catalog checks.root_chain. Does not enable peer workflow alone.
+  EOT
+  type        = bool
+  default     = true
+}
+
+variable "zoa_approval_enforce_reviewer_title" {
+  description = <<-EOT
+    ZOA_APPROVAL_ENFORCE_REVIEWER_TITLE. Tier gate from config/ (pipeline JSON).
+    With catalog checks.title: Rego compares reviewer directory title to peer.required_title from checks.title_level
+    and ZOA_APPROVAL_TITLE_MIN_LEVEL_DEFAULT or STRICT. Effective when this flag AND catalog checks.title.
+  EOT
+  type        = bool
+  default     = true
+}
+
+variable "zoa_approval_enforce_reviewer_country" {
+  description = <<-EOT
+    ZOA_APPROVAL_ENFORCE_REVIEWER_COUNTRY. Tier gate from config/ (pipeline JSON).
+    With catalog checks.country: reviewer country in snapshot must match ZOA_APPROVAL_REQUIRED_COUNTRY when set.
+    Effective when this flag AND catalog checks.country AND required country env is non-empty.
+  EOT
+  type        = bool
+  default     = false
+}
+
+variable "zoa_approval_e2e_operator_uids" {
+  description = <<-EOT
+    Comma-separated UIDs for automated CI/Prow (ZOA_APPROVAL_E2E_OPERATOR_UIDS on Access Lambda).
+    ONLY on approve/reject when reviewer == operator (self on that row): allows the decision even if allow_self_approval is false, without directory membership and without ENFORCE_REVIEWER directory/title/root_chain/country (including int/stage with enforcement on).
+    When that uid approves a different operator's row, full reviewer policy applies.
+    Request/create does not consult the directory for the requester. Not a substitute for human peer or LDAP policy tests.
+  EOT
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "zoa_approval_title_min_level_default" {
+  description = "ZOA_APPROVAL_TITLE_MIN_LEVEL_DEFAULT from pipeline JSON. IC title floor keyword when catalog checks.title and checks.title_level default; used only with ENFORCE_REVIEWER_TITLE and checks.title. Reviewer-only in Rego."
+  type        = string
+  default     = "principal"
+}
+
+variable "zoa_approval_title_min_level_strict" {
+  description = "ZOA_APPROVAL_TITLE_MIN_LEVEL_STRICT from pipeline JSON. IC floor when checks.title_level strict; same enforcement rules as title_min_level_default."
+  type        = string
+  default     = "principal"
 }
 
 variable "tags" {

@@ -663,6 +663,15 @@ module "zoa_lambda" {
 
   zoa_approval_directory_central_account_id = local.zoa_approval_directory_central_account_id
   zoa_approval_root_approver_uids           = local.zoa_approval_root_approver_uids
+  environment_short                         = var.environment_short
+  zoa_approval_allow_self_approval             = var.zoa_approval_allow_self_approval
+  zoa_approval_enforce_reviewer_directory      = var.zoa_approval_enforce_reviewer_directory
+  zoa_approval_enforce_reviewer_root_chain     = var.zoa_approval_enforce_reviewer_root_chain
+  zoa_approval_enforce_reviewer_title          = var.zoa_approval_enforce_reviewer_title
+  zoa_approval_enforce_reviewer_country        = var.zoa_approval_enforce_reviewer_country
+  zoa_approval_e2e_operator_uids               = var.zoa_approval_e2e_operator_uids
+  zoa_approval_title_min_level_default      = var.zoa_approval_title_min_level_default
+  zoa_approval_title_min_level_strict       = var.zoa_approval_title_min_level_strict
 }
 
 # =============================================================================
@@ -692,6 +701,7 @@ module "zoa_access" {
 
   sessions_table_name                 = module.zoa[0].sessions_table_name
   breakglass_table_name               = module.zoa[0].breakglass_table_name
+  executions_table_name               = module.zoa[0].table_name
   audit_table_name                    = module.zoa[0].audit_table_name
   targets_ssm_prefix                  = "/zoa/targets/${var.deployment_name}"
   kms_key_arn                         = module.zoa[0].kms_key_arn
@@ -710,6 +720,15 @@ module "zoa_access" {
 
   zoa_approval_directory_central_account_id = local.zoa_approval_directory_central_account_id
   zoa_approval_root_approver_uids           = local.zoa_approval_root_approver_uids
+  environment_short                         = var.environment_short
+  zoa_approval_allow_self_approval             = var.zoa_approval_allow_self_approval
+  zoa_approval_enforce_reviewer_directory      = var.zoa_approval_enforce_reviewer_directory
+  zoa_approval_enforce_reviewer_root_chain     = var.zoa_approval_enforce_reviewer_root_chain
+  zoa_approval_enforce_reviewer_title          = var.zoa_approval_enforce_reviewer_title
+  zoa_approval_enforce_reviewer_country        = var.zoa_approval_enforce_reviewer_country
+  zoa_approval_e2e_operator_uids               = var.zoa_approval_e2e_operator_uids
+  zoa_approval_title_min_level_default      = var.zoa_approval_title_min_level_default
+  zoa_approval_title_min_level_strict       = var.zoa_approval_title_min_level_strict
 }
 
 # =============================================================================

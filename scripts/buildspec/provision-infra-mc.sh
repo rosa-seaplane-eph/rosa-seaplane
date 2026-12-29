@@ -28,7 +28,7 @@ require_nonempty_vars "MC core runtime" \
 validate_aws_account_id "TARGET_ACCOUNT_ID" "${TARGET_ACCOUNT_ID}"
 validate_aws_account_id "REGIONAL_AWS_ACCOUNT_ID" "${REGIONAL_AWS_ACCOUNT_ID}"
 tf_require_nonempty_json_vars "${DEPLOY_CONFIG_FILE}" "MC core" \
-    management_id app_code service_phase cost_center zoa_deployment_name \
+    management_id app_code service_phase cost_center deployment_name environment_short \
     zoa_boundary_image_tag zoa_boundary_source_image hcp_slot_count
 tf_require_json_vars "${DEPLOY_CONFIG_FILE}" "MC" \
     zoa_lambda_image_tag zoa_runner_image_tag zoa_runner_source_image \
@@ -52,9 +52,13 @@ tf_export_json_vars "${DEPLOY_CONFIG_FILE}" \
     enable_ecr_creds_sync \
     zoa_lambda_image_tag zoa_runner_image_tag zoa_runner_source_image \
     zoa_boundary_session_idle_timeout_seconds zoa_boundary_session_stale_creating_seconds \
-    zoa_lambda_api_concurrency zoa_lambda_worker_concurrency zoa_deployment_name \
+    zoa_lambda_api_concurrency zoa_lambda_worker_concurrency deployment_name environment_short \
     worker_node_ami_id worker_node_root_volume_size eks_addon_versions hcp_slot_count \
-    enable_zoa endpoint_public_access public_access_cidrs hypershift_oidc_secret_recovery_days
+    enable_zoa endpoint_public_access public_access_cidrs hypershift_oidc_secret_recovery_days \
+    zoa_approval_allow_self_approval zoa_approval_e2e_operator_uids \
+    zoa_approval_title_min_level_default zoa_approval_title_min_level_strict \
+    zoa_approval_enforce_reviewer_directory zoa_approval_enforce_reviewer_root_chain \
+    zoa_approval_enforce_reviewer_title zoa_approval_enforce_reviewer_country
 _ENABLE_ZOA=$(parseBool '.enable_zoa' true "$DEPLOY_CONFIG_FILE")
 _zoa_boundary_image_tag=$(jq -r '.zoa_boundary_image_tag // ""' "$DEPLOY_CONFIG_FILE")
 _zoa_boundary_source_image=$(jq -r '.zoa_boundary_source_image // ""' "$DEPLOY_CONFIG_FILE")

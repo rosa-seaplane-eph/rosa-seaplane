@@ -115,7 +115,7 @@ update_fields() {
 # Persist a successful provision and its available outputs as one metadata update.
 record_ready_environment() {
     local id="$1" region="$2" api_url="$3" rhobs_api_url="$4"
-    local zoa_rc_api_url="$5" zoa_mc_api_url="$6" zoa_deployment_name="$7" eph_branch="$8"
+    local zoa_rc_api_url="$5" zoa_mc_api_url="$6" zoa_deployment_name="$7" zoa_environment="$8" eph_branch="$9"
     local fields=("STATE=ready")
 
     [[ -z "$region" ]] || fields+=("REGION=$region")
@@ -124,7 +124,8 @@ record_ready_environment() {
     [[ -z "$zoa_rc_api_url" ]] || fields+=("ZOA_RC_API_URL=$zoa_rc_api_url")
     [[ -z "$zoa_mc_api_url" ]] || fields+=("ZOA_MC_API_URL=$zoa_mc_api_url")
     [[ -z "$zoa_deployment_name" ]] || fields+=("ZOA_DEPLOYMENT_NAME=$zoa_deployment_name")
-    [[ -z "${9:-}" ]] || fields+=("RC_CLUSTER_NAME=$9")
+    [[ -z "$zoa_environment" ]] || fields+=("ZOA_ENVIRONMENT=$zoa_environment")
+    [[ -z "${10:-}" ]] || fields+=("RC_CLUSTER_NAME=${10}")
     fields+=("EPH_BRANCH=$eph_branch")
 
     if ! update_fields "$id" "${fields[@]}"; then
@@ -534,10 +535,11 @@ cmd_provision() {
             rhobs_api_url=$(jq -r '.rhobs_api_url.value // empty' "$tmpdir/tf-outputs.json" 2>/dev/null || true)
         fi
 
-        local zoa_rc_api_url="" zoa_mc_api_url="" zoa_deployment_name=""
+        local zoa_rc_api_url="" zoa_mc_api_url="" zoa_deployment_name="" zoa_environment=""
         if [[ -f "$tmpdir/tf-outputs.json" ]]; then
             zoa_rc_api_url=$(jq -r '.zoa_api_function_url.value // empty' "$tmpdir/tf-outputs.json" 2>/dev/null || true)
             zoa_deployment_name=$(jq -r '.deployment_name.value // empty' "$tmpdir/tf-outputs.json" 2>/dev/null || true)
+            zoa_environment=$(jq -r '.environment_short.value // empty' "$tmpdir/tf-outputs.json" 2>/dev/null || true)
         fi
         if [[ -f "$tmpdir/tf-outputs-mc.json" ]]; then
             zoa_mc_api_url=$(jq -r '.zoa_api_function_url.value // empty' "$tmpdir/tf-outputs-mc.json" 2>/dev/null || true)
@@ -545,7 +547,7 @@ cmd_provision() {
         # Store ephemeral branch name so it survives branch swaps
         record_ready_environment \
             "$ID" "$region" "$api_url" "$rhobs_api_url" \
-            "$zoa_rc_api_url" "$zoa_mc_api_url" "$zoa_deployment_name" \
+            "$zoa_rc_api_url" "$zoa_mc_api_url" "$zoa_deployment_name" "$zoa_environment" \
             "$(derive_eph_branch "$ID" "$branch")" "$rc_cluster"
 
         echo ""
@@ -670,17 +672,19 @@ cmd_provision_resume() {
             rhobs_api_url=$(jq -r '.rhobs_api_url.value // empty' "$tmpdir/tf-outputs.json" 2>/dev/null || true)
         fi
 
-        local zoa_rc_api_url="" zoa_mc_api_url="" zoa_deployment_name=""
+        local zoa_rc_api_url="" zoa_mc_api_url="" zoa_deployment_name="" zoa_environment=""
         if [[ -f "$tmpdir/tf-outputs.json" ]]; then
             zoa_rc_api_url=$(jq -r '.zoa_api_function_url.value // empty' "$tmpdir/tf-outputs.json" 2>/dev/null || true)
             zoa_deployment_name=$(jq -r '.deployment_name.value // empty' "$tmpdir/tf-outputs.json" 2>/dev/null || true)
+            zoa_environment=$(jq -r '.environment_short.value // empty' "$tmpdir/tf-outputs.json" 2>/dev/null || true)
         fi
         if [[ -f "$tmpdir/tf-outputs-mc.json" ]]; then
             zoa_mc_api_url=$(jq -r '.zoa_api_function_url.value // empty' "$tmpdir/tf-outputs-mc.json" 2>/dev/null || true)
         fi
         record_ready_environment \
             "$BUILD_ID" "$region" "$api_url" "$rhobs_api_url" \
-            "$zoa_rc_api_url" "$zoa_mc_api_url" "$zoa_deployment_name" "$eph_branch" "$rc_cluster"
+            "$zoa_rc_api_url" "$zoa_mc_api_url" "$zoa_deployment_name" "$zoa_environment" \
+            "$eph_branch" "$rc_cluster"
         echo "Environment $BUILD_ID provisioning resumed successfully."
     else
         update_state "$BUILD_ID" "provisioning-failed"
@@ -1510,7 +1514,8 @@ cmd_e2e() {
         -e "RHOBS_API_URL=$(get_field "$ENV_LINE" RHOBS_API_URL)" \
         -e "ZOA_RC_API_URL=$(get_field "$ENV_LINE" ZOA_RC_API_URL)" \
         -e "ZOA_MC_API_URL=$(get_field "$ENV_LINE" ZOA_MC_API_URL)" \
-        -e "ZOA_DEPLOYMENT_NAME=$(get_field "$ENV_LINE" ZOA_DEPLOYMENT_NAME)"
+        -e "ZOA_DEPLOYMENT_NAME=$(get_field "$ENV_LINE" ZOA_DEPLOYMENT_NAME)" \
+        -e "ZOA_ENVIRONMENT=$(get_field "$ENV_LINE" ZOA_ENVIRONMENT)"
 }
 
 cmd_dump_env() {

@@ -11,6 +11,11 @@ variable "deployment_name" {
   type = string
 }
 
+variable "environment_short" {
+  description = "Short ZOA tier (int, stage, eph-dev, eph-ci). Same as central /zoa/deployments JSON field environment."
+  type        = string
+}
+
 variable "targets_ssm_prefix" {
   description = "e.g. /zoa/targets/us-east-1-eph-abc"
   type        = string

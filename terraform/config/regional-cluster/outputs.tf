@@ -419,6 +419,11 @@ output "deployment_name" {
   value       = var.deployment_name
 }
 
+output "environment_short" {
+  description = "Short environment tier from config (same as pipeline environment_short). E2E maps to ZOA_ENVIRONMENT; SSM deployments JSON uses field environment."
+  value       = var.environment_short
+}
+
 output "platform_api_role_arn" {
   description = "Platform API Pod Identity workload role for the installer-role PoC."
   value       = one(aws_iam_role.platform_api[*].arn)
