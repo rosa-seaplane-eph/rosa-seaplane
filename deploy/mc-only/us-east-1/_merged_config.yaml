@@ -282,11 +282,11 @@ regional_cluster:
   # @doc regional_cluster.zoa_approval_title_min_level_default Pipeline → ZOA_APPROVAL_TITLE_MIN_LEVEL_DEFAULT. IC title floor keyword (e.g. associate, principal) for catalog peer checks.title when checks.title_level is default. Used at approve time only: ResolvePeerPolicy → peer.required_title; Rego compares reviewer directory entry title, not the operator. Applies only when checks.title is true AND ZOA_APPROVAL_ENFORCE_REVIEWER_TITLE is true for this deployment tier.
   # @used-by regional_cluster.zoa_approval_title_min_level_default pipeline-regional-cluster-inputs/terraform.json.j2
   # @used-by regional_cluster.zoa_approval_title_min_level_default pipeline-management-cluster-inputs/terraform.json.j2
-  zoa_approval_title_min_level_default: associate
+  zoa_approval_title_min_level_default: senior
   # @doc regional_cluster.zoa_approval_title_min_level_strict Pipeline → ZOA_APPROVAL_TITLE_MIN_LEVEL_STRICT. Same as title_min_level_default but when catalog checks.title_level is strict. Ephemeral defaults often use associate/associate; integration/stage defaults use principal/principal.
   # @used-by regional_cluster.zoa_approval_title_min_level_strict pipeline-regional-cluster-inputs/terraform.json.j2
   # @used-by regional_cluster.zoa_approval_title_min_level_strict pipeline-management-cluster-inputs/terraform.json.j2
-  zoa_approval_title_min_level_strict: associate
+  zoa_approval_title_min_level_strict: principal
   # @doc regional_cluster.zoa_approval_enforce_reviewer_directory Pipeline → ZOA_APPROVAL_ENFORCE_REVIEWER_DIRECTORY. Tier gate ∧ catalog checks.directory at approve/reject (reviewer in directory.json). false = skip even if catalog requires directory.
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_directory pipeline-regional-cluster-inputs/terraform.json.j2
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_directory pipeline-management-cluster-inputs/terraform.json.j2
