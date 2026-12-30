@@ -9,7 +9,7 @@
 # with HANDLER_MODE=access. It handles:
 #   - Session lifecycle (start, stop, list, history)
 #   - Target discovery (list targets within a deployment)
-#   - Laptop peer approve/reject when catalog requires it (`ZOA_APPROVAL_*` from approval-directory.tf)
+#   - Laptop peer approve/reject and TA list/history when wired (`EXECUTION_TABLE` + DynamoDB Query, same GSI pattern as break-glass)
 #   - Identity recording (SigV4 caller → DynamoDB)
 #
 # Architecture: SRE laptop → sts:AssumeRole (invoker) → Function URL → Lambda → DynamoDB + ECS
@@ -280,10 +280,12 @@ resource "aws_iam_role_policy" "lambda_dynamodb" {
           Action = [
             "dynamodb:GetItem",
             "dynamodb:UpdateItem",
+            "dynamodb:Query",
             "dynamodb:DescribeTable",
           ]
           Resource = [
             "arn:aws:dynamodb:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:table/${var.executions_table_name}",
+            "arn:aws:dynamodb:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:table/${var.executions_table_name}/index/*",
           ]
         },
       ] : [],
