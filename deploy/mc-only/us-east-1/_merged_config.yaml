@@ -290,15 +290,15 @@ regional_cluster:
   # @doc regional_cluster.zoa_approval_enforce_reviewer_directory Pipeline → ZOA_APPROVAL_ENFORCE_REVIEWER_DIRECTORY. Tier gate ∧ catalog checks.directory at approve/reject (reviewer in directory.json). false = skip even if catalog requires directory.
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_directory pipeline-regional-cluster-inputs/terraform.json.j2
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_directory pipeline-management-cluster-inputs/terraform.json.j2
-  zoa_approval_enforce_reviewer_directory: false
+  zoa_approval_enforce_reviewer_directory: true
   # @doc regional_cluster.zoa_approval_enforce_reviewer_root_chain Pipeline → ZOA_APPROVAL_ENFORCE_REVIEWER_ROOT_CHAIN. Tier gate ∧ catalog checks.root_chain (manager chain to root approver UIDs from central SSM).
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_root_chain pipeline-regional-cluster-inputs/terraform.json.j2
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_root_chain pipeline-management-cluster-inputs/terraform.json.j2
-  zoa_approval_enforce_reviewer_root_chain: false
+  zoa_approval_enforce_reviewer_root_chain: true
   # @doc regional_cluster.zoa_approval_enforce_reviewer_title Pipeline → ZOA_APPROVAL_ENFORCE_REVIEWER_TITLE. Tier gate ∧ catalog checks.title (reviewer title vs title_min_level_*).
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_title pipeline-regional-cluster-inputs/terraform.json.j2
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_title pipeline-management-cluster-inputs/terraform.json.j2
-  zoa_approval_enforce_reviewer_title: false
+  zoa_approval_enforce_reviewer_title: true
   # @doc regional_cluster.zoa_approval_enforce_reviewer_country Pipeline → ZOA_APPROVAL_ENFORCE_REVIEWER_COUNTRY. Tier gate ∧ catalog checks.country; also needs ZOA_APPROVAL_REQUIRED_COUNTRY when wired.
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_country pipeline-regional-cluster-inputs/terraform.json.j2
   # @used-by regional_cluster.zoa_approval_enforce_reviewer_country pipeline-management-cluster-inputs/terraform.json.j2
