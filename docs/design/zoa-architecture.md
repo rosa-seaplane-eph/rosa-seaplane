@@ -45,11 +45,11 @@ Three **Lambda personalities** from one container image (`zoa-lambda`), selected
 | ---------- | -------------- | ------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------- | ------- |
 | **Access** | RC (no VPC)    | `RESPONSE_STREAM`   | Function URL (IAM auth)             | Boundary session lifecycle; Central deployment discovery; RC target registry                  | 30s     |
 | **API**    | Per target VPC | `RESPONSE_STREAM`   | Function URL (IAM auth)             | `zoa action run`, break-glass request/activate, sync TAs, streaming responses (boundary only) | 300s    |
-| **Worker** | Per target VPC | _(no Function URL)_ | EventBridge Scheduler + self-invoke | Reconciler (1m): TA + break-glass lifecycle; GC (5m): TA + BG hygiene; reaper (5m): sessions  | 300s    |
+| **Worker** | Per target VPC | _(no Function URL)_ | EventBridge Scheduler (reconciler, GC, reaper) | TA poll/timeout/expire + BG hygiene + boundary reaper — **no** TA dispatch after approve | 300s    |
 
 **Access** (`modules/zoa-access`) serves short HTTP requests from the laptop; `ecs:RunTask` is asynchronous. It resolves **targets** from RC SSM (`TARGETS_SSM_PREFIX`, same `/zoa/targets/<deployment>/…` tree as session start) and **deployments** from Central SSM (`/zoa/deployments/<deployment_name>`). Session **duration**, **stale creating**, and **idle** limits are enforced on the boundary ECS task and the Worker reaper — not by keeping an Access invocation open. **API** and **Worker** (`modules/zoa-lambda`) share VPC networking with the boundary task in that cluster. Reserved concurrency and other operational defaults are environment configuration (not repeated here); see [Configuration](#configuration).
 
-All three modes enter through `lambda.Start()` from `aws-lambda-go`. **Access** and **API** use the same native Function URL streaming adapter (`pkg/lambdahttp`, up to 200MB). **Worker** handles EventBridge and self-invoke JSON events (no Function URL).
+All three modes enter through `lambda.Start()` from `aws-lambda-go`. **Access** and **API** use the same native Function URL streaming adapter (`pkg/lambdahttp`, up to 200MB). **Worker** handles EventBridge schedule JSON only (no Function URL).
 
 #### Availability (sync TA path)
 
@@ -121,7 +121,7 @@ graph TD
 
 ### Authentication & Caller Boundaries
 
-ZOA splits **who may call what** into a **session plane** (laptop → Access → boundary) and an **API plane** (boundary → API for TAs and break-glass, plus Worker for schedules and async work). Humans never authenticate to the Worker; they reach the fleet only after a boundary session exists.
+ZOA splits **who may call what** into a **session plane** (laptop → Access → boundary) and an **API plane** (boundary → API for TAs and break-glass; Worker for scheduled hygiene only). Humans never authenticate to the Worker; they reach the fleet only after a boundary session exists.
 
 ```
 Session plane (laptop)                    API plane (inside target VPC)
@@ -133,7 +133,7 @@ Central Account → Access invoker role       Boundary ECS task role (RunTask)
 Access Function URL (RC, no VPC)            API Function URL (VPC-attached)
         │                                              │
         ▼                                              ▼
-Access Lambda                               API Lambda  ◄── Worker (EventBridge / self-invoke)
+Access Lambda                               API Lambda  ◄── Worker (EventBridge schedules)
 sessions · targets · RunTask                zoa action run · break-glass · audit · streaming
 ```
 
@@ -220,15 +220,15 @@ The **Worker** runs on three EventBridge schedules (reconciler 1m, GC 5m, bounda
 - **Sync TAs** run entirely in the **API** Lambda during `zoa action run` — the Worker is not on that path.
 - **Async TAs**: the API creates the execution record and dispatches the K8s Job; the reconciler polls Job status, applies timeouts, and drives GC of per-execution RBAC and artifacts.
 - **Break-glass**: interactive request/activate/credentials run on the **API**; the Worker expires grants, removes `zoa-bg-<id>` kube RBAC after expiry, and orphan-GCs stale SA objects (same reconciler/GC cadence as TA).
-- **Peer approval (epic):** when catalog `authorization.approval` is a peer object, create does not dispatch; peers use pillar **`approve`/`reject`** (Access laptop, API boundary). Only the row **operator** runs the mutating step: **TA** — second `zoa action run <execution-uuid>` (dispatch); **break-glass** — `zoa breakglass activate <request-id>`. After approve, `approval=approved` and **`status=pending`** until dispatch/activate. **No** Worker `dispatchApproved` or self-invoke on lifecycle `approved`. Catalog `approval: none` → fast path on API. Directory env on **Access + API only** (not Worker) — [Approval directory → Lambda environment](#approval-directory--lambda-environment-seaplane-terraform). Worker expires peer windows via `request_expires_at` / `dispatch_expires_at` (TA) and `grant_expires_at` (break-glass).
+- **Peer approval:** when catalog `authorization.approval` is a peer object, create does not dispatch; peers use pillar **`approve`/`reject`** (Access laptop, API boundary). Only the row **operator** runs the mutating step: **TA** — `zoa action run <execution-uuid>` on API; **break-glass** — `zoa breakglass activate <request-id>`. After approve, `approval=approved` and **`status=pending`** until dispatch/activate. Catalog `approval: none` (most TAs) → fast path on API. Directory env on **Access + API only** (not Worker) — [Approval directory → Lambda environment](#approval-directory--lambda-environment-seaplane-terraform). Worker expires peer windows via `request_expires_at` / `dispatch_expires_at` (TA) and `grant_expires_at` (break-glass). Operational detail: [approval workflow](https://github.com/openshift-online/rosa-seaplane-zoa/blob/main/docs/platform/approval-workflow.md) in rosa-seaplane-zoa.
 
-Reconciler, GC, reaper, and any self-invokes share the Worker function's concurrency pool; when the pool is busy, Lambda queues additional invocations until capacity is available.
+Reconciler, GC, and reaper share the Worker function's concurrency pool; when the pool is busy, Lambda queues additional EventBridge invocations until capacity is available.
 
 ### DLQ Semantics
 
 The SQS dead-letter queue (SSE-SQS encrypted, 14-day retention) is only effective for the **Worker** Lambda:
 
-- EventBridge and self-invoke are async — failures land in the DLQ after retry exhaustion
+- EventBridge async invokes are async — failures land in the DLQ after retry exhaustion
 - The API Lambda returns errors directly to the caller (429/5xx) — DLQ cannot capture synchronous Function URL failures
 
 ### Response Streaming
@@ -277,15 +277,15 @@ Each target VPC (RC and every MC) gets one instance of this module. It deploys t
 | Resource                    | Details                                                                                                                                                                                                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | API Lambda                  | Function URL (`AWS_IAM` auth type), invoke mode `RESPONSE_STREAM`, x86_64 container from ECR, VPC-attached to private subnets, 512MB memory.                                                                                                                        |
-| Worker Lambda               | No Function URL. EventBridge-triggered + self-invoke. Same image, VPC, memory.                                                                                                                                                                                      |
-| IAM execution role (shared) | Single role for API + Worker in the VPC. **RC**: direct DynamoDB/S3 in the RC account. **MC**: same APIs after **STS AssumeRole** to `zoa-data-access` in RC. Plus EKS access, TA-scoped `zoa-aws-*` roles, uploader assume, self-invoke, CloudWatch Logs.          |
-| IAM: zoa-aws-read           | Per-TA scoped role for AWS read operations (EKS DescribeCluster, EC2 DescribeInstances/VPCs/Subnets/SecurityGroups). Assumed per-execution via STS.                                                                                                                 |
-| IAM: zoa-aws-write          | Per-TA scoped role for AWS write operations. Grows incrementally as write TAs are added.                                                                                                                                                                            |
+| Worker Lambda               | No Function URL. EventBridge-triggered (reconciler, GC, reaper). Same image, VPC, memory.                                                                                                                                                                           |
+| IAM execution role (shared) | Single role for API + Worker in the VPC. **RC**: direct DynamoDB/S3 in the RC account. **MC**: same APIs after **STS AssumeRole** to `zoa-data-access` in RC. Plus EKS access, TA-scoped `zoa-aws-*` roles, uploader assume, CloudWatch Logs.                    |
+| IAM: zoa-aws-read           | Per-TA scoped role for AWS read operations (EKS/EC2/ELB/Route53 describe, `rds:DescribeDBInstances` for list/describe RDS and Aurora instance members). Assumed per-execution via STS.                                                                          |
+| IAM: zoa-aws-write          | Per-TA scoped role for AWS write operations (`rds:RebootDBInstance` for `reboot_rds_instance`; S3 artifact upload). Grows incrementally as write TAs are added.                                                                                                   |
 | IAM: break-glass (kube/aws) | Standing `zoa-bg-aws-{read,write,elevated}` roles (RC only for write mutations policy). API assumes into these per grant; kube scope provisions ephemeral `zoa-bg-<requestId>` RBAC on activate.                                                                    |
 | SQS DLQ                     | Dead letters for Worker async failures. SSE-SQS, 14-day retention. One per Lambda pair.                                                                                                                                                                             |
 | EKS access entry            | Grants Lambda execution role access to target EKS cluster with a Kubernetes group for RBAC binding.                                                                                                                                                                 |
 | Security group              | Egress to EKS API (443) and AWS service endpoints. No inbound rules (Function URL handles ingress).                                                                                                                                                                 |
-| EventBridge Scheduler       | Three schedules on Worker: reconciler (1m), GC (5m), boundary reaper (5m). TA self-invoke (when used) is Lambda-to-Lambda, not a fourth schedule. Lambdas require `EXECUTION_TABLE`, `SESSIONS_TABLE`, and `BREAKGLASS_TABLE`; reaper uses sessions + boundary ECS. |
+| EventBridge Scheduler       | Three schedules on Worker: reconciler (1m), GC (5m), boundary reaper (5m). Lambdas require `EXECUTION_TABLE`, `SESSIONS_TABLE`, and `BREAKGLASS_TABLE`; reaper uses sessions + boundary ECS.                                                                       |
 
 **Boundary (ECS Fargate)**
 

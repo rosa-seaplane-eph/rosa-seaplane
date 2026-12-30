@@ -13,7 +13,7 @@
 #   | GC: QueryTerminalByTarget            | target-status-index| EventBridge 5m/VPC |
 #   | Concurrency limiter: CountActiveByTarget | target-status-index| Per dispatch   |
 #   | Dispatch cooldown: ListByTargetAndAction  | date-bucket-index  | Per write-TA only |
-#   | CLI: zoa runs [filters]              | date-bucket-index  | Human-driven       |
+#   | CLI: zoa action list|history         | date-bucket-index  | Human-driven       |
 #   | Get by ID: Get                       | Table PK           | Per dispatch/get   |
 #
 # Boundary session reaper (max duration + idle) uses the sessions table, not this one

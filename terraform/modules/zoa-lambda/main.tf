@@ -6,10 +6,10 @@
 # to the cluster in that VPC — no cross-VPC or cross-account K8s API calls.
 #
 # Architecture (2 Lambdas per VPC):
-#   - API Lambda: Function URL with native Go streaming. Handles CLI
-#     requests and sync auto-approved TA execution.
-#   - Worker Lambda: Standard handler. Handles all scheduled work (reconciler,
-#     GC, reaper) and async TA execution via self-invocation from reconciler.
+#   - API Lambda: Function URL with native Go streaming. TA create, peer
+#     approve/dispatch, sync execution, and async Job dispatch.
+#   - Worker Lambda: EventBridge schedules only (reconciler, GC, reaper).
+#     Polls async Jobs, timeouts, peer-window expiry, RBAC GC — does not dispatch TAs.
 #
 # Data layer (DynamoDB, S3, KMS) lives in the RC account. MC deployments assume
 # the RC data_access role (DATA_STORE_ROLE_ARN) for DynamoDB and S3.
@@ -17,8 +17,8 @@
 # Design decisions:
 #   - Lambda timeout (300s) is a safety net ceiling. Real deadlines are enforced
 #     in code via context.WithTimeout (tunable via env vars without code change).
-#   - Worker self-invokes for TA execution (fan-out). Default worker reserved
-#     concurrency is 10 (reconciler headroom + TA cap); tunable via variables (-1 in ephemeral).
+#   - Default worker reserved concurrency is 10 (reconciler/reaper headroom);
+#     tunable via variables (-1 in ephemeral).
 #   - All timeouts are env-var tunable (RECONCILER_DEADLINE_SECONDS, etc.)
 # =============================================================================
 
@@ -282,6 +282,8 @@ resource "aws_iam_role_policy" "zoa_aws_read" {
           "elasticloadbalancing:Describe*",
           "route53:List*",
           "route53:Get*",
+          "rds:DescribeDBInstances",
+          "rds:DescribeDBClusters",
         ]
         Resource = "*"
       },
@@ -327,23 +329,34 @@ resource "aws_iam_role" "zoa_aws_write" {
   })
 }
 
-# No inline policy for write role — no write TAs are implemented yet.
-# When write TAs are added, attach a policy with the required actions here.
-# The role exists so that Lambda env vars reference a valid ARN and STS
-# AssumeRole can target it without Terraform changes.
-
-# Worker self-invocation: reconciler invokes same worker Lambda for TA execution
-resource "aws_iam_role_policy" "lambda_self_invoke" {
-  name = "${local.function_prefix}-self-invoke"
-  role = aws_iam_role.lambda.id
+resource "aws_iam_role_policy" "zoa_aws_write" {
+  name = "write-permissions"
+  role = aws_iam_role.zoa_aws_write.id
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = "lambda:InvokeFunction"
-      Resource = aws_lambda_function.worker.arn
-    }]
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "rds:RebootDBInstance",
+        ]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:PutObjectTagging",
+        ]
+        Resource = "${var.artifact_bucket_arn}/executions/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "kms:GenerateDataKey"
+        Resource = var.kms_key_arn
+      },
+    ]
   })
 }
 
@@ -499,25 +512,22 @@ resource "aws_lambda_function_url" "api" {
 }
 
 # -----------------------------------------------------------------------------
-# Lambda: ZOA Worker (EventBridge + self-invoke for TA execution)
+# Lambda: ZOA Worker (EventBridge schedules)
 # -----------------------------------------------------------------------------
-# Handles ALL scheduled and async work:
-#   - EventBridge "reconciler" (1min): dispatch approved TAs, poll Jobs, timeouts
+# Scheduled work only (peer TA dispatch runs on API after zoa action run <uuid>):
+#   - EventBridge "reconciler" (1min): poll async Jobs, timeouts, TA/BG expire
 #   - EventBridge "gc" (5min): delete K8s resources for terminal executions
-#   - Async self-invoke: execute approved TAs (fan-out from reconciler)
+#   - EventBridge "reaper" (5min): boundary session enforcement
 #
 # Code-level deadlines (env var tunable without code change):
-#   - Scheduled routes (reconciler/gc): RECONCILER_DEADLINE_SECONDS (55s)
-#   - TA execution: EXECUTION_DEADLINE_SECONDS (295s)
+#   - Scheduled routes (reconciler/gc/reaper): RECONCILER_DEADLINE_SECONDS (55s)
 #   - Batch size per tick: MAX_BATCH_PER_TICK (30)
 #
-# Default reserved worker concurrency 10: reconciler headroom + concurrent TA execs
-# (see lambda_worker_concurrency; -1 = unreserved pool in ephemeral). Excess
-# self-invocations queue in Lambda until a slot frees up.
+# Default reserved worker concurrency 10 (see lambda_worker_concurrency; -1 in ephemeral).
 
 resource "aws_lambda_function" "worker" {
   function_name = "${local.function_prefix}-worker"
-  description   = "ZOA Worker for ${var.cluster_id} - reconciler, GC, TA execution"
+  description   = "ZOA Worker for ${var.cluster_id} - reconciler, GC, reaper"
   role          = aws_iam_role.lambda.arn
   package_type  = "Image"
   image_uri     = var.lambda_image_uri

@@ -4,8 +4,8 @@ Deploys ZOA Lambda functions (API + Worker) and **ZOA Boundary** (ECS Fargate) i
 
 ## Architecture
 
-- **API Lambda** — Function URL with native Go streaming. Handles CLI requests and sync TA execution.
-- **Worker Lambda** — Standard handler. Handles reconciler, GC, reaper (EventBridge-scheduled) and async TA execution (self-invoked from reconciler).
+- **API Lambda** — Function URL with native Go streaming. TA/break-glass HTTP, sync execution, async Job dispatch, peer TA dispatch (`run <uuid>`).
+- **Worker Lambda** — EventBridge schedules: reconciler (poll async Jobs, timeout, peer-window expire), GC, boundary reaper. Does **not** dispatch TAs after peer approve.
 - **Boundary ECS** — Audited SRE sessions via ECS Exec; task env uses this module's API Function URL.
 - **RC only:** shell IAM role for the ZOA Access Lambda (`aws_iam_role.access_lambda`); `module.zoa-access` attaches policies and the function. Boundary trust policies reference that role's ARN in this module.
 

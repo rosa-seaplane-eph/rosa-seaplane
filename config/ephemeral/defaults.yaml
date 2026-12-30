@@ -88,12 +88,14 @@ regional_cluster:
   zoa_approval_enforce_reviewer_root_chain: false
   zoa_approval_enforce_reviewer_title: false
   zoa_approval_enforce_reviewer_country: false
-  # ZOA container image tags live only in config/defaults.yaml. Do not duplicate them here:
-  # render.py merges this file on top of global defaults (ephemeral wins on conflicts).
-  # Ephemeral ZOA e2e (rosa-seaplane-zoa on-demand / rosa-hyperfleet-ephemeral-e2e) injects
-  # PR-built Lambda, Runner, and Boundary images by deep-merging into config/defaults.yaml
-  # during provision (--provision-override-file). Tags in this file would pin Konflux builds
-  # and prevent testing rosa-seaplane-zoa PR images in CI.
+  # Local eph-dev ZOA pins: quay.io/rrp-dev-ci via `make images-push` in rosa-seaplane-zoa.
+  # CI ephemeral e2e still overrides via --provision-override-file when testing a zoa PR.
+  zoa_lambda_source_image: quay.io/rrp-dev-ci/zoa-lambda
+  zoa_runner_source_image: quay.io/rrp-dev-ci/zoa-runner
+  zoa_boundary_source_image: quay.io/rrp-dev-ci/zoa-boundary
+  zoa_lambda_image_tag: "a5ca7bbf8e7ebde46a4541aae0a07c5d27300687"
+  zoa_runner_image_tag: "a5ca7bbf8e7ebde46a4541aae0a07c5d27300687"
+  zoa_boundary_image_tag: "a5ca7bbf8e7ebde46a4541aae0a07c5d27300687"
 
 applications:
   management-cluster:
