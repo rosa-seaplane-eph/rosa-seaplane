@@ -126,6 +126,12 @@ variable "seaplane_db_username" {
   default     = ""
 }
 
+variable "seaplane_db_kms_key_arn" {
+  description = "KMS key ARN for Aurora seaplane-db encryption. Required for reboot_rds_instance (RebootDBInstance on encrypted instances)."
+  type        = string
+  default     = ""
+}
+
 
 # --- Sizing and timeouts ---
 

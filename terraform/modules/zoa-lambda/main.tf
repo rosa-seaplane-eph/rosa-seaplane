@@ -335,28 +335,40 @@ resource "aws_iam_role_policy" "zoa_aws_write" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
+    Statement = concat(
+      [
+        {
+          Effect = "Allow"
+          Action = [
+            "rds:RebootDBInstance",
+          ]
+          Resource = var.seaplane_db_kms_key_arn != "" ? [
+            "arn:aws:rds:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:db:${var.cluster_id}-seaplane-db-writer",
+          ] : ["*"]
+        },
+        {
+          Effect = "Allow"
+          Action = [
+            "s3:PutObject",
+            "s3:PutObjectTagging",
+          ]
+          Resource = "${var.artifact_bucket_arn}/executions/*"
+        },
+        {
+          Effect   = "Allow"
+          Action   = "kms:GenerateDataKey"
+          Resource = var.kms_key_arn
+        },
+      ],
+      var.seaplane_db_kms_key_arn != "" ? [{
         Effect = "Allow"
         Action = [
-          "rds:RebootDBInstance",
+          "kms:Decrypt",
+          "kms:DescribeKey",
         ]
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:PutObject",
-          "s3:PutObjectTagging",
-        ]
-        Resource = "${var.artifact_bucket_arn}/executions/*"
-      },
-      {
-        Effect   = "Allow"
-        Action   = "kms:GenerateDataKey"
-        Resource = var.kms_key_arn
-      },
-    ]
+        Resource = var.seaplane_db_kms_key_arn
+      }] : [],
+    )
   })
 }
 

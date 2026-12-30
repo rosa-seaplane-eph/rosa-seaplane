@@ -642,8 +642,9 @@ module "zoa_lambda" {
   seaplane_db_resource_arn = local.seaplane_db_iam_arn
   # RDS endpoint output is the hostname only; append the port so the value is
   # host:port as required by RDS IAM auth token generation (BuildAuthToken).
-  seaplane_db_endpoint = "${module.seaplane_db[0].endpoint}:${module.seaplane_db[0].port}"
-  seaplane_db_name     = module.seaplane_db[0].database_name
+  seaplane_db_endpoint      = "${module.seaplane_db[0].endpoint}:${module.seaplane_db[0].port}"
+  seaplane_db_name          = module.seaplane_db[0].database_name
+  seaplane_db_kms_key_arn   = module.seaplane_db[0].kms_key_arn
   # Connect as the dedicated read-only IAM role, not the master user.
   seaplane_db_username = local.zoa_db_reader_username
 
