@@ -227,7 +227,7 @@ regional_cluster:
   # @doc regional_cluster.zoa_lambda_image_tag Immutable tag for the ZOA Lambda image. Defaults to a known-good Konflux on-push build. Override via --provision-override-file for ephemeral e2e with a CI-built tag (e.g. ci-<PR>-<BUILD_ID>).
   # @used-by regional_cluster.zoa_lambda_image_tag pipeline-management-cluster-inputs/terraform.json.j2
   # @used-by regional_cluster.zoa_lambda_image_tag pipeline-regional-cluster-inputs/terraform.json.j2
-  zoa_lambda_image_tag: "81fc02d5f24c0372ee6b8c316f29c26b45aade38"
+  zoa_lambda_image_tag: "c6c01f8898ce4c9984a695575c996ea7003b9890"
   # @doc regional_cluster.zoa_runner_image_tag Immutable tag for the ZOA Runner image (Konflux on-push full git SHA). Override via --provision-override-file for ephemeral e2e with a CI-built tag.
   # @used-by regional_cluster.zoa_runner_image_tag pipeline-management-cluster-inputs/terraform.json.j2
   # @used-by regional_cluster.zoa_runner_image_tag pipeline-regional-cluster-inputs/terraform.json.j2

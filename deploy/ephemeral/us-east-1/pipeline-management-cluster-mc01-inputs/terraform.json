@@ -19,7 +19,7 @@
   "management_id": "mc01",
   "regional_aws_account_id": "ssm:///infra/us-east-1/rc/account_id",
   "image_registry_account_id": "ssm:///infra/image-registry/account_id",
-  "zoa_lambda_image_tag": "81fc02d5f24c0372ee6b8c316f29c26b45aade38",
+  "zoa_lambda_image_tag": "c6c01f8898ce4c9984a695575c996ea7003b9890",
   "zoa_runner_image_tag": "502ed49f790b35b66d2deca6d2390f50a5ccc144",
   "zoa_runner_source_image": "quay.io/rrp-dev-ci/zoa-runner",
   "zoa_boundary_image_tag": "502ed49f790b35b66d2deca6d2390f50a5ccc144",
