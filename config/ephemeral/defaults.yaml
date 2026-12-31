@@ -93,7 +93,7 @@ regional_cluster:
   zoa_lambda_source_image: quay.io/rrp-dev-ci/zoa-lambda
   zoa_runner_source_image: quay.io/rrp-dev-ci/zoa-runner
   zoa_boundary_source_image: quay.io/rrp-dev-ci/zoa-boundary
-  zoa_lambda_image_tag: "bc61fe6d11c611ee918f51b20185531cd94f8365"
+  zoa_lambda_image_tag: "81fc02d5f24c0372ee6b8c316f29c26b45aade38"
   zoa_runner_image_tag: "502ed49f790b35b66d2deca6d2390f50a5ccc144"
   zoa_boundary_image_tag: "502ed49f790b35b66d2deca6d2390f50a5ccc144"
 
